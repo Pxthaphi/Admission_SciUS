@@ -1,34 +1,34 @@
 -- CreateSchema
-CREATE SCHEMA IF NOT EXISTS "public";
+CREATE SCHEMA IF NOT EXISTS "admission";
 
 -- CreateEnum
-CREATE TYPE "AdminRole" AS ENUM ('SUPER_ADMIN', 'ADMIN', 'VIEWER');
+CREATE TYPE "admission"."AdminRole" AS ENUM ('SUPER_ADMIN', 'ADMIN', 'VIEWER');
 
 -- CreateEnum
-CREATE TYPE "DocumentType" AS ENUM ('INTENT_CONFIRM', 'INTENT_WAIVE', 'FEE_PAYMENT', 'FEE_EXEMPT', 'ENROLLMENT_CONFIRM', 'ENROLLMENT_CONTRACT', 'SCHOOL_TRANSFER');
+CREATE TYPE "admission"."DocumentType" AS ENUM ('INTENT_CONFIRM', 'INTENT_WAIVE', 'FEE_PAYMENT', 'FEE_EXEMPT', 'ENROLLMENT_CONFIRM', 'ENROLLMENT_CONTRACT', 'SCHOOL_TRANSFER');
 
 -- CreateEnum
-CREATE TYPE "ReviewStatus" AS ENUM ('PENDING', 'REVISION', 'APPROVED');
+CREATE TYPE "admission"."ReviewStatus" AS ENUM ('PENDING', 'REVISION', 'APPROVED');
 
 -- CreateEnum
-CREATE TYPE "EligibilityStatus" AS ENUM ('PENDING', 'ELIGIBLE', 'INELIGIBLE');
+CREATE TYPE "admission"."EligibilityStatus" AS ENUM ('PENDING', 'ELIGIBLE', 'INELIGIBLE');
 
 -- CreateEnum
-CREATE TYPE "ExamResultStatus" AS ENUM ('PENDING', 'FAILED', 'PASSED_PRIMARY', 'PASSED_RESERVE');
+CREATE TYPE "admission"."ExamResultStatus" AS ENUM ('PENDING', 'FAILED', 'PASSED_PRIMARY', 'PASSED_RESERVE');
 
 -- CreateEnum
-CREATE TYPE "FeeOption" AS ENUM ('PAY', 'EXEMPT');
+CREATE TYPE "admission"."FeeOption" AS ENUM ('PAY', 'EXEMPT');
 
 -- CreateEnum
-CREATE TYPE "ConfirmationStatus" AS ENUM ('PENDING', 'CONFIRMED', 'WAIVED');
+CREATE TYPE "admission"."ConfirmationStatus" AS ENUM ('PENDING', 'CONFIRMED', 'WAIVED');
 
 -- CreateTable
-CREATE TABLE "Admin" (
+CREATE TABLE "admission"."Admin" (
     "id" SERIAL NOT NULL,
     "username" TEXT NOT NULL,
     "password" TEXT NOT NULL,
     "fullName" TEXT NOT NULL,
-    "role" "AdminRole" NOT NULL DEFAULT 'ADMIN',
+    "role" "admission"."AdminRole" NOT NULL DEFAULT 'ADMIN',
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -36,7 +36,7 @@ CREATE TABLE "Admin" (
 );
 
 -- CreateTable
-CREATE TABLE "Student" (
+CREATE TABLE "admission"."Student" (
     "id" SERIAL NOT NULL,
     "nationalId" TEXT NOT NULL,
     "examId" TEXT,
@@ -62,9 +62,9 @@ CREATE TABLE "Student" (
     "parentRelation" TEXT,
     "parentPhone" TEXT,
     "parentEmail" TEXT,
-    "intentStatus" "ConfirmationStatus" NOT NULL DEFAULT 'PENDING',
+    "intentStatus" "admission"."ConfirmationStatus" NOT NULL DEFAULT 'PENDING',
     "intentAt" TIMESTAMP(3),
-    "feeOption" "FeeOption",
+    "feeOption" "admission"."FeeOption",
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -72,10 +72,10 @@ CREATE TABLE "Student" (
 );
 
 -- CreateTable
-CREATE TABLE "Document" (
+CREATE TABLE "admission"."Document" (
     "id" SERIAL NOT NULL,
     "studentId" INTEGER NOT NULL,
-    "type" "DocumentType" NOT NULL,
+    "type" "admission"."DocumentType" NOT NULL,
     "fileUrl" TEXT NOT NULL,
     "uploadedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -84,10 +84,10 @@ CREATE TABLE "Document" (
 );
 
 -- CreateTable
-CREATE TABLE "DocumentReview" (
+CREATE TABLE "admission"."DocumentReview" (
     "id" SERIAL NOT NULL,
     "studentId" INTEGER NOT NULL,
-    "status" "ReviewStatus" NOT NULL DEFAULT 'PENDING',
+    "status" "admission"."ReviewStatus" NOT NULL DEFAULT 'PENDING',
     "remark" TEXT,
     "revisionDocTypes" TEXT[] DEFAULT ARRAY[]::TEXT[],
     "reviewedBy" INTEGER,
@@ -99,10 +99,10 @@ CREATE TABLE "DocumentReview" (
 );
 
 -- CreateTable
-CREATE TABLE "ExamEligibility" (
+CREATE TABLE "admission"."ExamEligibility" (
     "id" SERIAL NOT NULL,
     "studentId" INTEGER NOT NULL,
-    "status" "EligibilityStatus" NOT NULL DEFAULT 'PENDING',
+    "status" "admission"."EligibilityStatus" NOT NULL DEFAULT 'PENDING',
     "remark" TEXT,
     "updatedBy" INTEGER,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -112,7 +112,7 @@ CREATE TABLE "ExamEligibility" (
 );
 
 -- CreateTable
-CREATE TABLE "ExamRoom" (
+CREATE TABLE "admission"."ExamRoom" (
     "id" SERIAL NOT NULL,
     "studentId" INTEGER NOT NULL,
     "roomNumber" TEXT NOT NULL,
@@ -125,10 +125,10 @@ CREATE TABLE "ExamRoom" (
 );
 
 -- CreateTable
-CREATE TABLE "ExamResult" (
+CREATE TABLE "admission"."ExamResult" (
     "id" SERIAL NOT NULL,
     "studentId" INTEGER NOT NULL,
-    "result" "ExamResultStatus" NOT NULL DEFAULT 'PENDING',
+    "result" "admission"."ExamResultStatus" NOT NULL DEFAULT 'PENDING',
     "rank" INTEGER,
     "remark" TEXT,
     "updatedBy" INTEGER,
@@ -139,11 +139,11 @@ CREATE TABLE "ExamResult" (
 );
 
 -- CreateTable
-CREATE TABLE "Enrollment" (
+CREATE TABLE "admission"."Enrollment" (
     "id" SERIAL NOT NULL,
     "studentId" INTEGER NOT NULL,
-    "confirmationStatus" "ConfirmationStatus" NOT NULL DEFAULT 'PENDING',
-    "documentReviewStatus" "ReviewStatus" NOT NULL DEFAULT 'PENDING',
+    "confirmationStatus" "admission"."ConfirmationStatus" NOT NULL DEFAULT 'PENDING',
+    "documentReviewStatus" "admission"."ReviewStatus" NOT NULL DEFAULT 'PENDING',
     "documentRemark" TEXT,
     "revisionDocTypes" TEXT[] DEFAULT ARRAY[]::TEXT[],
     "reviewedBy" INTEGER,
@@ -155,7 +155,7 @@ CREATE TABLE "Enrollment" (
 );
 
 -- CreateTable
-CREATE TABLE "AuditLog" (
+CREATE TABLE "admission"."AuditLog" (
     "id" SERIAL NOT NULL,
     "userId" INTEGER NOT NULL,
     "userRole" TEXT NOT NULL,
@@ -170,7 +170,7 @@ CREATE TABLE "AuditLog" (
 );
 
 -- CreateTable
-CREATE TABLE "ReserveCallRound" (
+CREATE TABLE "admission"."ReserveCallRound" (
     "id" SERIAL NOT NULL,
     "roundNo" INTEGER NOT NULL,
     "rankFrom" INTEGER NOT NULL,
@@ -184,7 +184,7 @@ CREATE TABLE "ReserveCallRound" (
 );
 
 -- CreateTable
-CREATE TABLE "SystemSetting" (
+CREATE TABLE "admission"."SystemSetting" (
     "id" SERIAL NOT NULL,
     "key" TEXT NOT NULL,
     "value" TEXT NOT NULL,
@@ -193,68 +193,68 @@ CREATE TABLE "SystemSetting" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Admin_username_key" ON "Admin"("username");
+CREATE UNIQUE INDEX "Admin_username_key" ON "admission"."Admin"("username");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Student_nationalId_key" ON "Student"("nationalId");
+CREATE UNIQUE INDEX "Student_nationalId_key" ON "admission"."Student"("nationalId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Student_examId_key" ON "Student"("examId");
+CREATE UNIQUE INDEX "Student_examId_key" ON "admission"."Student"("examId");
 
 -- CreateIndex
-CREATE INDEX "Document_studentId_idx" ON "Document"("studentId");
+CREATE INDEX "Document_studentId_idx" ON "admission"."Document"("studentId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "DocumentReview_studentId_key" ON "DocumentReview"("studentId");
+CREATE UNIQUE INDEX "DocumentReview_studentId_key" ON "admission"."DocumentReview"("studentId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "ExamEligibility_studentId_key" ON "ExamEligibility"("studentId");
+CREATE UNIQUE INDEX "ExamEligibility_studentId_key" ON "admission"."ExamEligibility"("studentId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "ExamRoom_studentId_key" ON "ExamRoom"("studentId");
+CREATE UNIQUE INDEX "ExamRoom_studentId_key" ON "admission"."ExamRoom"("studentId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "ExamResult_studentId_key" ON "ExamResult"("studentId");
+CREATE UNIQUE INDEX "ExamResult_studentId_key" ON "admission"."ExamResult"("studentId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Enrollment_studentId_key" ON "Enrollment"("studentId");
+CREATE UNIQUE INDEX "Enrollment_studentId_key" ON "admission"."Enrollment"("studentId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "SystemSetting_key_key" ON "SystemSetting"("key");
+CREATE UNIQUE INDEX "SystemSetting_key_key" ON "admission"."SystemSetting"("key");
 
 -- AddForeignKey
-ALTER TABLE "Document" ADD CONSTRAINT "Document_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "admission"."Document" ADD CONSTRAINT "Document_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "admission"."Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "DocumentReview" ADD CONSTRAINT "DocumentReview_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "admission"."DocumentReview" ADD CONSTRAINT "DocumentReview_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "admission"."Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "DocumentReview" ADD CONSTRAINT "DocumentReview_reviewedBy_fkey" FOREIGN KEY ("reviewedBy") REFERENCES "Admin"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "admission"."DocumentReview" ADD CONSTRAINT "DocumentReview_reviewedBy_fkey" FOREIGN KEY ("reviewedBy") REFERENCES "admission"."Admin"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "ExamEligibility" ADD CONSTRAINT "ExamEligibility_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "admission"."ExamEligibility" ADD CONSTRAINT "ExamEligibility_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "admission"."Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "ExamEligibility" ADD CONSTRAINT "ExamEligibility_updatedBy_fkey" FOREIGN KEY ("updatedBy") REFERENCES "Admin"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "admission"."ExamEligibility" ADD CONSTRAINT "ExamEligibility_updatedBy_fkey" FOREIGN KEY ("updatedBy") REFERENCES "admission"."Admin"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "ExamRoom" ADD CONSTRAINT "ExamRoom_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "admission"."ExamRoom" ADD CONSTRAINT "ExamRoom_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "admission"."Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "ExamRoom" ADD CONSTRAINT "ExamRoom_updatedBy_fkey" FOREIGN KEY ("updatedBy") REFERENCES "Admin"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "admission"."ExamRoom" ADD CONSTRAINT "ExamRoom_updatedBy_fkey" FOREIGN KEY ("updatedBy") REFERENCES "admission"."Admin"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "ExamResult" ADD CONSTRAINT "ExamResult_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "admission"."ExamResult" ADD CONSTRAINT "ExamResult_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "admission"."Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "ExamResult" ADD CONSTRAINT "ExamResult_updatedBy_fkey" FOREIGN KEY ("updatedBy") REFERENCES "Admin"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "admission"."ExamResult" ADD CONSTRAINT "ExamResult_updatedBy_fkey" FOREIGN KEY ("updatedBy") REFERENCES "admission"."Admin"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Enrollment" ADD CONSTRAINT "Enrollment_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "admission"."Enrollment" ADD CONSTRAINT "Enrollment_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "admission"."Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Enrollment" ADD CONSTRAINT "Enrollment_reviewedBy_fkey" FOREIGN KEY ("reviewedBy") REFERENCES "Admin"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "admission"."Enrollment" ADD CONSTRAINT "Enrollment_reviewedBy_fkey" FOREIGN KEY ("reviewedBy") REFERENCES "admission"."Admin"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "ReserveCallRound" ADD CONSTRAINT "ReserveCallRound_createdBy_fkey" FOREIGN KEY ("createdBy") REFERENCES "Admin"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "admission"."ReserveCallRound" ADD CONSTRAINT "ReserveCallRound_createdBy_fkey" FOREIGN KEY ("createdBy") REFERENCES "admission"."Admin"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 

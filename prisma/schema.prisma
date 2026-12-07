@@ -7,12 +7,17 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  // All app tables live in their own schema, apart from Supabase's `public`
+  // (which Supabase exposes through its REST API).
+  schemas  = ["admission"]
 }
 
 enum AdminRole {
   SUPER_ADMIN
   ADMIN
   VIEWER
+
+  @@schema("admission")
 }
 
 enum DocumentType {
@@ -23,18 +28,24 @@ enum DocumentType {
   ENROLLMENT_CONFIRM
   ENROLLMENT_CONTRACT
   SCHOOL_TRANSFER
+
+  @@schema("admission")
 }
 
 enum ReviewStatus {
   PENDING
   REVISION
   APPROVED
+
+  @@schema("admission")
 }
 
 enum EligibilityStatus {
   PENDING
   ELIGIBLE
   INELIGIBLE
+
+  @@schema("admission")
 }
 
 enum ExamResultStatus {
@@ -42,17 +53,23 @@ enum ExamResultStatus {
   FAILED
   PASSED_PRIMARY
   PASSED_RESERVE
+
+  @@schema("admission")
 }
 
 enum FeeOption {
   PAY
   EXEMPT
+
+  @@schema("admission")
 }
 
 enum ConfirmationStatus {
   PENDING
   CONFIRMED
   WAIVED
+
+  @@schema("admission")
 }
 
 model Admin {
@@ -70,6 +87,8 @@ model Admin {
   examResults     ExamResult[]
   enrollments     Enrollment[]
   reserveCallRounds ReserveCallRound[]
+
+  @@schema("admission")
 }
 
 model Student {
@@ -117,6 +136,8 @@ model Student {
   examRoom        ExamRoom?
   examResult      ExamResult?
   enrollment      Enrollment?
+
+  @@schema("admission")
 }
 
 model Document {
@@ -130,6 +151,8 @@ model Document {
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@index([studentId])
+
+  @@schema("admission")
 }
 
 model DocumentReview {
@@ -145,6 +168,8 @@ model DocumentReview {
 
   student  Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
   reviewer Admin?  @relation(fields: [reviewedBy], references: [id])
+
+  @@schema("admission")
 }
 
 model ExamEligibility {
@@ -158,6 +183,8 @@ model ExamEligibility {
 
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
   admin   Admin?  @relation(fields: [updatedBy], references: [id])
+
+  @@schema("admission")
 }
 
 model ExamRoom {
@@ -171,6 +198,8 @@ model ExamRoom {
 
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
   admin   Admin?  @relation(fields: [updatedBy], references: [id])
+
+  @@schema("admission")
 }
 
 model ExamResult {
@@ -185,6 +214,8 @@ model ExamResult {
 
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
   admin   Admin?  @relation(fields: [updatedBy], references: [id])
+
+  @@schema("admission")
 }
 
 model Enrollment {
@@ -201,6 +232,8 @@ model Enrollment {
 
   student  Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
   reviewer Admin?  @relation(fields: [reviewedBy], references: [id])
+
+  @@schema("admission")
 }
 
 model AuditLog {
@@ -213,6 +246,8 @@ model AuditLog {
   oldValue    Json?
   newValue    Json?
   createdAt   DateTime @default(now())
+
+  @@schema("admission")
 }
 
 model ReserveCallRound {
@@ -226,10 +261,14 @@ model ReserveCallRound {
   updatedAt DateTime @updatedAt
 
   admin Admin? @relation(fields: [createdBy], references: [id])
+
+  @@schema("admission")
 }
 
 model SystemSetting {
   id    Int    @id @default(autoincrement())
   key   String @unique
   value String
+
+  @@schema("admission")
 }

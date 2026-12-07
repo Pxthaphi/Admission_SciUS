@@ -16,6 +16,9 @@
    - สร้าง bucket `admission` แบบ private แล้วทดสอบอัปโหลด แทนที่ อ่าน และลบไฟล์จริง 1 รอบ
 4. **app**: เว็บ เริ่มเมื่อ `migrate` ผ่านแล้วเท่านั้น
 
+ตารางของเว็บทั้งหมดอยู่ใน schema **`admission`** (database `postgres`) แยกจาก `public` ของ Supabase
+ใน Studio → Table Editor เลือก schema `admission` เพื่อดูข้อมูล
+
 ข้อมูลถาวรเก็บใน Docker volume ชื่อ `db-data` (ฐานข้อมูล) และ `storage-data` (ไฟล์ที่อัปโหลด)
 
 ## วิธีที่ 1: Docker Compose บนเซิร์ฟเวอร์
@@ -92,7 +95,8 @@ supabase.example.ac.th {
 
 ## ความปลอดภัยที่ตั้งไว้ให้แล้ว
 
-- **Row Level Security เปิดทุกตารางใน `public`** คนที่มีแค่ anon key (ซึ่งเปิดเผยได้) อ่านหรือเขียนตารางผ่าน REST API ไม่ได้
+- **ตารางอยู่ใน schema `admission` ซึ่ง REST API ของ Supabase ไม่เปิดให้เรียก** คนที่มีแค่ anon key (ซึ่งเปิดเผยได้) เข้าถึงตารางผ่าน API ไม่ได้
+- **Row Level Security เปิดทุกตารางอีกชั้น** ทั้งใน `admission` และ `public`
   ตัวเว็บเชื่อมฐานข้อมูลโดยตรงในฐานะเจ้าของตาราง จึงไม่ได้รับผลกระทบ
 - **Bucket `admission` เป็น private** ไฟล์เปิดได้ผ่านเว็บที่ `/api/files/...` เท่านั้น
   นักเรียนเปิดได้เฉพาะไฟล์ของตัวเอง เจ้าหน้าที่เปิดได้ทั้งหมด
@@ -104,11 +108,15 @@ supabase.example.ac.th {
 ตารางของเว็บ (ยกเว้น `Admin`) อยู่ใน publication `supabase_realtime` แล้ว การเพิ่ม แก้ไข ลบ จะถูกส่งออกทาง Realtime
 
 - โค้ดฝั่งเซิร์ฟเวอร์ที่ใช้ service role key รับได้ทันที
-- ถ้าจะให้เบราว์เซอร์ฟังด้วย anon key ต้องเพิ่ม policy ให้อ่านตารางนั้นได้ก่อน เพราะ RLS เปิดอยู่ ตัวอย่าง (รันใน Studio → SQL Editor):
+- ถ้าจะให้เบราว์เซอร์ฟังด้วย anon key ต้องให้สิทธิ์อ่าน schema และตารางนั้น แล้วเพิ่ม policy เพราะ RLS เปิดอยู่ ตัวอย่าง (รันใน Studio → SQL Editor):
 
   ```sql
-  create policy "realtime read" on public."SystemSetting" for select to anon using (true);
+  grant usage on schema admission to anon;
+  grant select on admission."SystemSetting" to anon;
+  create policy "realtime read" on admission."SystemSetting" for select to anon using (true);
   ```
+
+  ฝั่งเบราว์เซอร์ระบุ `schema: "admission"` ตอน subscribe
 
   เพิ่มเฉพาะตารางที่ไม่มีข้อมูลส่วนตัวเท่านั้น
 
@@ -158,7 +166,27 @@ docker compose start
 - **อย่ารัน `generate-env.sh` ใหม่บนเครื่องที่มีข้อมูลแล้ว** ฐานข้อมูลจำรหัสผ่านชุดแรกไว้ สคริปต์จะไม่ยอมเขียนทับ `.env` ที่มีอยู่ เว้นแต่สั่ง `--force`
 - **`POSTGRES_PASSWORD` ใช้ได้เฉพาะตัวอักษรและตัวเลข** เพราะถูกใส่ในลิงก์เชื่อมต่อฐานข้อมูล (สคริปต์สุ่มให้ถูกรูปแบบอยู่แล้ว)
 - **ล้างทุกอย่างเพื่อเริ่มใหม่** (ข้อมูลและไฟล์หายหมด): `docker compose down -v` แล้วลบ `.env`
-- ถ้าวันหนึ่งจะชี้เว็บไปที่ฐานข้อมูลเดิมที่มีตารางอยู่แล้ว (ไม่ได้สร้างจาก migration ชุดนี้) ให้รัน `bunx prisma migrate resolve --applied 0_init` กับฐานข้อมูลนั้นครั้งเดียวก่อน deploy
+- ถ้าวันหนึ่งจะชี้เว็บไปที่ฐานข้อมูลรุ่นเก่า (ตารางอยู่ใน `public` และไม่ได้สร้างจาก migration ชุดนี้) ต้องย้ายตารางเข้า schema `admission` ก่อน แล้วจึงบอก Prisma ว่า migration แรกถูกใช้แล้ว ทำครั้งเดียว และสำรองข้อมูลก่อนเสมอ
+
+  ```sql
+  begin;
+  create schema if not exists admission;
+  do $$ declare r record; begin
+    for r in select tablename from pg_tables where schemaname = 'public'
+             and tablename in ('Admin','Student','Document','DocumentReview','ExamEligibility','ExamRoom',
+                               'ExamResult','Enrollment','AuditLog','ReserveCallRound','SystemSetting') loop
+      execute format('alter table public.%I set schema admission', r.tablename);
+    end loop;
+    for r in select t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace
+             where n.nspname = 'public' and t.typname in ('AdminRole','DocumentType','ReviewStatus',
+               'EligibilityStatus','ExamResultStatus','FeeOption','ConfirmationStatus') loop
+      execute format('alter type public.%I set schema admission', r.typname);
+    end loop;
+  end $$;
+  commit;
+  ```
+
+  จากนั้นรัน `bunx prisma migrate resolve --applied 0_init` กับฐานข้อมูลนั้น
 
 ## แก้ปัญหา
 

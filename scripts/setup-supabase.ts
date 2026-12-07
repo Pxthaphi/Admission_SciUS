@@ -2,13 +2,15 @@
  * Runs once on every deploy, after `prisma migrate deploy` and the seed (see the `migrate`
  * service in docker-compose.yml). Safe to run again: each step checks before it changes anything.
  *
- * 1. Row Level Security on every table in `public`. Supabase exposes that schema through its
- *    REST API to anyone holding the anon key; with RLS on and no policies, the anon key reads
- *    and writes nothing. The app itself connects as `postgres`, the table owner, so it is not
- *    affected.
+ * The app's tables live in the `admission` schema, which Supabase's REST API does not expose.
+ *
+ * 1. Row Level Security on every table in `admission`, and on anything that ends up in `public`
+ *    (Supabase's REST API serves `public` to anyone holding the anon key). With RLS on and no
+ *    policies, the anon key reads and writes nothing. The app connects as `postgres`, the table
+ *    owner, so it is not affected.
  * 2. Realtime: puts the app's tables in the `supabase_realtime` publication, so inserts,
- *    updates and deletes are broadcast. A browser listening with the anon key also needs a
- *    SELECT policy on the table (see DEPLOY.md); server code with the service role key does not.
+ *    updates and deletes are broadcast. Server code with the service role key receives them;
+ *    a browser using the anon key also needs a grant and a policy (see DEPLOY.md).
  * 3. Storage: makes sure the private `admission` bucket exists, then uploads, replaces, reads
  *    back and deletes a small test file, so a broken storage setup fails the deploy here
  *    instead of on a student's first upload.
@@ -17,6 +19,7 @@ import { Pool } from "pg";
 import { createClient } from "@supabase/supabase-js";
 
 const BUCKET = "admission";
+const APP_SCHEMA = "admission";
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // matches the upload route
 // Account data stays out of realtime even though RLS would also block it.
 const REALTIME_SKIP = new Set(["_prisma_migrations", "Admin"]);
@@ -30,17 +33,20 @@ if (!dbUrl) {
 async function setupDatabase() {
   const pool = new Pool({ connectionString: dbUrl });
   try {
-    const tables = await pool.query<{ name: string; rls: boolean }>(
-      `select c.relname as name, c.relrowsecurity as rls
+    const tables = await pool.query<{ schema: string; name: string; rls: boolean }>(
+      `select n.nspname as schema, c.relname as name, c.relrowsecurity as rls
          from pg_class c join pg_namespace n on n.oid = c.relnamespace
-        where n.nspname = 'public' and c.relkind in ('r', 'p')
-        order by 1`
+        where n.nspname in ($1, 'public') and c.relkind in ('r', 'p')
+        order by 1, 2`,
+      [APP_SCHEMA]
     );
 
     for (const t of tables.rows) {
-      if (!t.rls) await pool.query(`alter table public.${ident(t.name)} enable row level security`);
+      if (!t.rls) await pool.query(`alter table ${ident(t.schema)}.${ident(t.name)} enable row level security`);
     }
-    console.log(`setup: row level security is on for ${tables.rowCount} tables in public`);
+    const appTables = tables.rows.filter((t) => t.schema === APP_SCHEMA).map((t) => t.name);
+    if (appTables.length === 0) throw new Error(`no tables in schema "${APP_SCHEMA}"; did the migration run?`);
+    console.log(`setup: row level security is on for ${tables.rowCount} tables (${appTables.length} in ${APP_SCHEMA})`);
 
     await pool.query(`
       do $$ begin
@@ -49,12 +55,13 @@ async function setupDatabase() {
         end if;
       end $$;`);
     const published = await pool.query<{ tablename: string }>(
-      `select tablename from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'`
+      `select tablename from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = $1`,
+      [APP_SCHEMA]
     );
     const already = new Set(published.rows.map((r) => r.tablename));
-    const toAdd = tables.rows.map((t) => t.name).filter((n) => !REALTIME_SKIP.has(n) && !already.has(n));
+    const toAdd = appTables.filter((n) => !REALTIME_SKIP.has(n) && !already.has(n));
     for (const name of toAdd) {
-      await pool.query(`alter publication supabase_realtime add table public.${ident(name)}`);
+      await pool.query(`alter publication supabase_realtime add table ${ident(APP_SCHEMA)}.${ident(name)}`);
     }
     console.log(`setup: realtime publishes ${already.size + toAdd.length} tables (${toAdd.length} added now)`);
   } finally {
