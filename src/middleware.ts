@@ -20,7 +20,10 @@ export default auth((req) => {
 
   // Protected routes
   if (!isLoggedIn) {
-    return NextResponse.redirect(new URL("/login", req.url));
+    // Staff areas land on the staff sign-in form; everything else on the student one
+    const loginUrl = new URL("/login", req.url);
+    if (pathname.startsWith("/admin")) loginUrl.searchParams.set("staff", "");
+    return NextResponse.redirect(loginUrl);
   }
 
   // Admin routes
