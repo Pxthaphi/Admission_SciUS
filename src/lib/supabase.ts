@@ -16,12 +16,15 @@ export function getSupabase() {
   return _supabase;
 }
 
-// Server-side (service_role key) - for storage admin operations
+// Server-side (service_role key) - for storage admin operations.
+// SUPABASE_URL lets the server reach Supabase on an internal address (e.g. http://kong:8000 in
+// docker compose) while browsers keep using the public NEXT_PUBLIC_SUPABASE_URL.
 export function getSupabaseAdmin() {
   if (!_supabaseAdmin) {
     _supabaseAdmin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
+      process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+      { auth: { persistSession: false, autoRefreshToken: false } }
     );
   }
   return _supabaseAdmin;

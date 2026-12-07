@@ -1,17 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
-import { User, Phone, Mail, School, MapPin, FileText, Upload, CheckCircle, Loader2, Eye, X, Pencil, Save, Home, Users, AlertTriangle } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { formatNationalId, getFileUrl } from "@/lib/utils";
+import { CheckCircle2, Lock, Pencil } from "lucide-react";
 import { DashboardReady } from "@/components/shared/dashboard-ready";
-import Select from "react-select";
-import DatePicker from "react-datepicker";
-import { provinceOptions } from "@/lib/provinces";
+import { ProfileSection, Value } from "@/components/student/profile/profile-section";
+import { Field, thaiDate, validate } from "@/components/student/profile/fields";
+import { LoadError, PageHeading, panel, primaryButton } from "@/components/student/ui";
+import { cn } from "@/lib/utils";
+import {
+  PROFILE_ORDER as ORDER, PROFILE_SECTIONS as SECTIONS, profileGaps, type ProfileSectionKey as SectionKey,
+} from "@/lib/student-profile";
 
 type Profile = {
-  id: number;
   nationalId: string;
   examId: string | null;
   prefix: string | null;
@@ -36,441 +38,260 @@ type Profile = {
   parentRelation: string | null;
   parentPhone: string | null;
   parentEmail: string | null;
-  documents: { type: string; fileUrl: string; uploadedAt: string }[];
 };
 
-const docLabels: Record<string, string> = {
-  INTENT_CONFIRM: "หนังสือแจ้งความจำนงยืนยันสิทธิ์เข้าสอบรอบสอง",
-  FEE_PAYMENT: "หนังสือยืนยันการชำระค่าธรรมเนียมสมัครสอบรอบสอง",
+const valueOf = (p: Profile, key: string) => {
+  const v = p[key as keyof Profile];
+  if (!v) return "";
+  return key === "dateOfBirth" ? String(v).slice(0, 10) : String(v);
 };
+const phoneText = (v: string | null) => (v && v.length === 10 ? `${v.slice(0, 3)}-${v.slice(3, 6)}-${v.slice(6)}` : v);
 
-const selectStyles = {
-  control: (base: Record<string, unknown>) => ({
-    ...base, borderColor: "var(--border)", borderRadius: "0.5rem", fontSize: "0.875rem", minHeight: "38px",
-    "&:hover": { borderColor: "var(--primary)" },
-  }),
-  option: (base: Record<string, unknown>, state: { isSelected: boolean; isFocused: boolean }) => ({
-    ...base, fontSize: "0.875rem",
-    backgroundColor: state.isSelected ? "var(--primary)" : state.isFocused ? "var(--primary-light)" : "white",
-    color: state.isSelected ? "white" : "var(--text-primary)",
-  }),
-  menu: (base: Record<string, unknown>) => ({ ...base, borderRadius: "0.5rem", overflow: "hidden", zIndex: 60 }),
-};
+/** "12/3 หมู่ 4 ซ.สุขใจ ถ.ราษฎร์ ต.บ่อยาง อ.เมือง จ.สงขลา 90000"; Bangkok uses แขวง / เขต. */
+function addressLine(p: Profile) {
+  const bkk = p.addressProvince === "กรุงเทพมหานคร";
+  return [
+    p.addressNo,
+    p.moo && `หมู่ ${p.moo}`,
+    p.village,
+    p.soi && `ซ.${p.soi}`,
+    p.road && `ถ.${p.road}`,
+    p.subDistrict && `${bkk ? "แขวง" : "ต."}${p.subDistrict}`,
+    p.district && `${bkk ? "เขต" : "อ."}${p.district}`,
+    p.addressProvince && (bkk ? p.addressProvince : `จ.${p.addressProvince}`),
+    p.postalCode,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
 
 export default function ProfilePage() {
-  const { data: session } = useSession();
+  const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState<Record<string, boolean>>({});
-  const [editing, setEditing] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [editing, setEditing] = useState<SectionKey | null>(null);
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState<Record<string, string | null>>({});
-  const [revisionDocTypes, setRevisionDocTypes] = useState<string[]>([]);
-  const [reviewStatus, setReviewStatus] = useState<string>("PENDING");
-  const [reviewRemark, setReviewRemark] = useState<string | null>(null);
 
-  const fetchRevisionInfo = () => {
-    fetch("/api/student/documents/revision-check")
-      .then((r) => r.json())
-      .then((data) => {
-        setReviewStatus(data.status || "PENDING");
-        setRevisionDocTypes(data.revisionDocTypes || []);
-        setReviewRemark(data.remark || null);
-      });
-  };
-
-  const fetchProfile = () => {
+  const load = () =>
     fetch("/api/student/profile")
-      .then((r) => r.json())
-      .then((data) => {
-        setProfile(data);
-        setForm({
-          prefix: data.prefix, firstName: data.firstName, lastName: data.lastName,
-          dateOfBirth: data.dateOfBirth ? data.dateOfBirth.slice(0, 10) : null,
-          school: data.school, province: data.province, phone: data.phone, email: data.email,
-          addressNo: data.addressNo, moo: data.moo, road: data.road, soi: data.soi,
-          village: data.village, subDistrict: data.subDistrict, district: data.district,
-          addressProvince: data.addressProvince, postalCode: data.postalCode, homePhone: data.homePhone,
-          parentName: data.parentName, parentRelation: data.parentRelation,
-          parentPhone: data.parentPhone, parentEmail: data.parentEmail,
-        });
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((p: Profile) => {
+        setProfile(p);
+        setFailed(false);
       })
-      .finally(() => setLoading(false));
+      .catch(() => setFailed(true));
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  if (!profile) {
+    return (
+      <>
+        <DashboardReady />
+        <PageHeading title="ข้อมูลส่วนตัว" />
+        {failed ? (
+          <LoadError what="ข้อมูลส่วนตัว" onRetry={load} />
+        ) : (
+          <div aria-busy="true" aria-label="กำลังโหลด" className="grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)] xl:gap-10">
+            <div className="h-40 animate-pulse rounded-[1.75rem] bg-stone-200/70" />
+            <div className="space-y-6">
+              <div className="h-64 animate-pulse rounded-[1.75rem] bg-stone-200/70" />
+              <div className="h-48 animate-pulse rounded-[1.75rem] bg-stone-200/70" />
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
+
+  const name = `${profile.prefix ?? ""}${profile.firstName} ${profile.lastName}`;
+
+  const startEdit = (key: SectionKey) => {
+    setDraft(Object.fromEntries(SECTIONS[key].fields.map((f) => [f.key, valueOf(profile, f.key)])));
+    setErrors({});
+    setEditing(key);
   };
 
-  useEffect(() => { fetchProfile(); fetchRevisionInfo(); }, []);
+  const cancel = () => {
+    setEditing(null);
+    setErrors({});
+  };
 
-  const setField = (key: string, value: string | null) => setForm((p) => ({ ...p, [key]: value }));
-
-  const handleSave = async () => {
+  const save = async () => {
+    if (!editing) return;
+    const fields = SECTIONS[editing].fields;
+    const found = Object.fromEntries(
+      fields.map((f) => [f.key, validate(f, draft[f.key] ?? "")]).filter(([, e]) => e),
+    ) as Record<string, string>;
+    if (Object.keys(found).length) {
+      setErrors(found);
+      document.getElementById(`f-${Object.keys(found)[0]}`)?.focus();
+      return;
+    }
     setSaving(true);
-    try {
-      const res = await fetch("/api/student/profile", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      if (res.ok) {
-        toast.success("บันทึกข้อมูลสำเร็จ");
-        setEditing(false);
-        fetchProfile();
-      } else {
-        const err = await res.json();
-        toast.error(err.error || "บันทึกไม่สำเร็จ");
-      }
-    } catch { toast.error("บันทึกไม่สำเร็จ"); }
-    setSaving(false);
-  };
-
-  const handleUpload = async (type: string, file: File) => {
-    setUploading((p) => ({ ...p, [type]: true }));
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("type", type);
-      const res = await fetch("/api/student/documents/upload", { method: "POST", body: formData });
-      if (res.ok) {
-        toast.success("อัปโหลดสำเร็จ");
-        fetchProfile();
-
-        // If in REVISION status, check if all revision docs are now uploaded
-        if (reviewStatus === "REVISION" && revisionDocTypes.length > 0) {
-          // After upload, the current doc is now uploaded. Check remaining.
-          const uploadedAfter = [...(profile?.documents.map((d) => d.type) || []), type];
-          const allDone = revisionDocTypes.every((t) => uploadedAfter.includes(t));
-          if (allDone) {
-            // Auto-reset to PENDING
-            const resetRes = await fetch("/api/student/documents/revision-check", { method: "POST" });
-            if (resetRes.ok) {
-              toast.success("ส่งเอกสารแก้ไขครบแล้ว รอเจ้าหน้าที่ตรวจสอบอีกครั้ง");
-              fetchRevisionInfo();
-            }
-          }
-        }
-      } else {
-        const err = await res.json();
-        toast.error(err.error || "อัปโหลดไม่สำเร็จ");
-      }
-    } catch { toast.error("อัปโหลดไม่สำเร็จ"); }
-    finally { setUploading((p) => ({ ...p, [type]: false })); }
-  };
-
-  const handleDelete = async (type: string) => {
-    const res = await fetch("/api/student/documents/delete", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type }),
+    const res = await fetch("/api/student/profile", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.fromEntries(fields.map((f) => [f.key, draft[f.key] || null]))),
     });
-    if (res.ok) {
-      toast.success("ลบเอกสารสำเร็จ");
-      setProfile((prev) => prev ? { ...prev, documents: prev.documents.filter((d) => d.type !== type) } : prev);
-    } else { toast.error("ลบไม่สำเร็จ"); }
+    setSaving(false);
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      if (body?.field) {
+        setErrors({ [body.field]: body.error });
+        document.getElementById(`f-${body.field}`)?.focus();
+      } else toast.error(body?.error || "บันทึกไม่สำเร็จ ลองอีกครั้ง");
+      return;
+    }
+    setProfile((p) => (p ? { ...p, ...body } : body));
+    setEditing(null);
+    router.refresh(); // the tab bar's "not complete" dot
+    toast.success(`บันทึก${SECTIONS[editing].title}แล้ว`);
   };
 
-  if (loading) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" /></div>;
-  if (!profile) return <p className="text-center py-12 text-[var(--text-secondary)]">ไม่พบข้อมูล</p>;
+  const form = (key: SectionKey) => (
+    <div className="grid gap-5 sm:grid-cols-2">
+      {SECTIONS[key].fields.map((f) => (
+        <Field
+          key={f.key}
+          spec={f}
+          value={draft[f.key] ?? ""}
+          error={errors[f.key]}
+          onChange={(v) => {
+            setDraft((d) => ({ ...d, [f.key]: v }));
+            if (errors[f.key]) setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== f.key)));
+          }}
+        />
+      ))}
+    </div>
+  );
 
-  const inputClass = "w-full px-3 py-2 rounded-lg border border-[var(--border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent";
-  const labelClass = "block text-xs text-[var(--text-secondary)] mb-1";
+  const section = (key: SectionKey, view: React.ReactNode, note?: React.ReactNode) => {
+    // Nothing filled in yet: invite the student to start instead of listing empty rows
+    const empty = SECTIONS[key].fields.every((f) => !valueOf(profile, f.key));
+    return (
+    <ProfileSection
+      key={key}
+      id={key}
+      title={SECTIONS[key].title}
+      missing={gaps.bySection[key]}
+      editing={editing === key}
+      locked={editing !== null && editing !== key}
+      saving={saving}
+      onEdit={() => startEdit(key)}
+      onCancel={cancel}
+      onSave={save}
+      hideEdit={empty}
+    >
+      {editing === key ? (
+        <>
+          {note}
+          {form(key)}
+        </>
+      ) : empty ? (
+        <div className="flex flex-col items-start gap-4 rounded-2xl bg-stone-50 p-5 sm:flex-row sm:items-center">
+          <p className="flex-1 text-stone-600">ยังไม่ได้กรอก{SECTIONS[key].title} ใช้เวลาไม่ถึงนาที</p>
+          <button
+            type="button"
+            onClick={() => startEdit(key)}
+            disabled={editing !== null}
+            className={cn(primaryButton, "h-11 px-5")}
+          >
+            <Pencil aria-hidden className="h-4 w-4" />
+            กรอก{SECTIONS[key].title}
+          </button>
+        </div>
+      ) : (
+        view
+      )}
+    </ProfileSection>
+    );
+  };
+
+  const gaps = profileGaps(profile);
+  const index = ORDER.map((k) => ({ id: k, label: SECTIONS[k].title, missing: gaps.bySection[k] }));
 
   return (
-    <div className="space-y-6">
+    <>
       <DashboardReady />
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-[var(--text-primary)]">ข้อมูลส่วนตัว</h1>
-        {!editing ? (
-          <button onClick={() => setEditing(true)} className="flex items-center gap-2 px-4 py-2 bg-[var(--primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--primary-hover)] transition-colors">
-            <Pencil className="w-4 h-4" />แก้ไขข้อมูล
-          </button>
-        ) : (
-          <div className="flex gap-2">
-            <button onClick={() => { setEditing(false); fetchProfile(); }} className="px-4 py-2 rounded-lg border border-[var(--border)] text-sm font-medium text-[var(--text-secondary)] hover:bg-gray-50 transition-colors">ยกเลิก</button>
-            <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-[var(--primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--primary-hover)] transition-colors disabled:opacity-50">
-              <Save className="w-4 h-4" />{saving ? "กำลังบันทึก..." : "บันทึก"}
-            </button>
-          </div>
-        )}
-      </div>
+      <PageHeading title="ข้อมูลส่วนตัว">ใช้ติดต่อเรื่องการสอบและการรายงานตัว ตรวจให้ถูกต้องก่อนบันทึก</PageHeading>
 
-      {/* ข้อมูลพื้นฐาน */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-        <div className="flex items-center gap-2 mb-4">
-          <User className="w-4 h-4 text-[var(--primary)]" />
-          <h2 className="text-base font-semibold text-[var(--text-primary)]">ข้อมูลพื้นฐาน</h2>
-        </div>
-        {!editing ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {[
-              { icon: FileText, label: "เลขประจำตัวผู้สอบ", value: profile.examId || "-" },
-              { icon: User, label: "เลขบัตรประชาชน", value: formatNationalId(profile.nationalId) },
-              { icon: User, label: "ชื่อ-นามสกุล", value: `${profile.prefix || ""}${profile.firstName} ${profile.lastName}` },
-              { icon: School, label: "โรงเรียน", value: profile.school || "-" },
-              { icon: MapPin, label: "จังหวัดโรงเรียนเดิม", value: profile.province || "-" },
-              { icon: FileText, label: "วันเกิด", value: profile.dateOfBirth ? new Date(profile.dateOfBirth).toLocaleDateString("th-TH", { year: "numeric", month: "long", day: "numeric" }) : "-" },
-              { icon: Phone, label: "โทรศัพท์", value: profile.phone || "-" },
-              { icon: Mail, label: "อีเมล", value: profile.email || "-" },
-            ].map((item, i) => (
-              <div key={i} className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center shrink-0">
-                  <item.icon className="w-4 h-4 text-[var(--text-secondary)]" />
-                </div>
-                <div>
-                  <p className="text-xs text-[var(--text-secondary)]">{item.label}</p>
-                  <p className="text-sm font-medium text-[var(--text-primary)]">{item.value}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div><p className={labelClass}>เลขประจำตัวผู้สอบ</p><p className="text-sm font-medium text-[var(--text-primary)] px-3 py-2 bg-gray-50 rounded-lg">{profile.examId || "-"}</p></div>
-              <div><p className={labelClass}>เลขบัตรประชาชน</p><p className="text-sm font-medium text-[var(--text-primary)] px-3 py-2 bg-gray-50 rounded-lg">{formatNationalId(profile.nationalId)}</p></div>
-            </div>
-            <div>
-              <label className={labelClass}>คำนำหน้า</label>
-              <select value={form.prefix || ""} onChange={(e) => setField("prefix", e.target.value || null)} className={inputClass}>
-                <option value="">เลือกคำนำหน้า</option>
-                <option value="นาย">นาย</option>
-                <option value="นางสาว">นางสาว</option>
-                <option value="เด็กชาย">เด็กชาย</option>
-                <option value="เด็กหญิง">เด็กหญิง</option>
-              </select>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div><label className={labelClass}>ชื่อ</label><input value={form.firstName || ""} onChange={(e) => setField("firstName", e.target.value)} className={inputClass} /></div>
-              <div><label className={labelClass}>นามสกุล</label><input value={form.lastName || ""} onChange={(e) => setField("lastName", e.target.value)} className={inputClass} /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className={labelClass}>วันเกิด</label>
-                <DatePicker
-                  selected={form.dateOfBirth ? new Date(form.dateOfBirth) : null}
-                  onChange={(date: Date | null) => setField("dateOfBirth", date ? date.toISOString().slice(0, 10) : null)}
-                  locale="th" dateFormat="dd/MM/yyyy" showYearDropdown showMonthDropdown dropdownMode="select"
-                  yearDropdownItemNumber={30} scrollableYearDropdown placeholderText="เลือกวันเกิด"
-                  className={inputClass} wrapperClassName="w-full" maxDate={new Date()} isClearable
-                />
-              </div>
-              <div><label className={labelClass}>อีเมล</label><input type="email" value={form.email || ""} onChange={(e) => setField("email", e.target.value || null)} className={inputClass} /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div><label className={labelClass}>โทรศัพท์มือถือ</label><input value={form.phone || ""} onChange={(e) => setField("phone", e.target.value || null)} className={inputClass} placeholder="0xxxxxxxxx" /></div>
-              <div><label className={labelClass}>โทรศัพท์บ้าน</label><input value={form.homePhone || ""} onChange={(e) => setField("homePhone", e.target.value || null)} className={inputClass} placeholder="0xxxxxxxxx" /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div><label className={labelClass}>โรงเรียนเดิม</label><input value={form.school || ""} onChange={(e) => setField("school", e.target.value || null)} className={inputClass} /></div>
-              <div>
-                <label className={labelClass}>จังหวัดโรงเรียนเดิม</label>
-                <Select options={provinceOptions} value={form.province ? { value: form.province, label: form.province } : null}
-                  onChange={(opt) => setField("province", opt?.value || null)} placeholder="ค้นหาจังหวัด..." isClearable isSearchable
-                  noOptionsMessage={() => "ไม่พบจังหวัด"} styles={selectStyles} />
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start xl:gap-10">
+        <aside className={cn(panel, "min-w-0 p-5 lg:sticky lg:top-24")}>
+          <p className="flex items-baseline gap-2">
+            <span className="text-[2rem] font-bold leading-none tabular-nums text-stone-900">{gaps.filled}</span>
+            <span className="text-stone-500">จาก {gaps.required} ช่องที่ต้องกรอก</span>
+          </p>
+          <span aria-hidden className="mt-3 block h-2 overflow-hidden rounded-full bg-stone-200">
+            <span
+              className={cn("block h-full rounded-full", gaps.missing ? "bg-ci-yellow-400" : "bg-ci-green-500")}
+              style={{ width: `${(gaps.filled / gaps.required) * 100}%` }}
+            />
+          </span>
+          <nav aria-label="ส่วนต่าง ๆ ของหน้านี้" className="mt-4 -mx-2">
+            <ul className="flex flex-wrap gap-1 lg:flex-col">
+              {index.map((item) => (
+                <li key={item.id}>
+                  <a
+                    href={`#${item.id}`}
+                    className="flex min-h-11 items-center gap-2 rounded-full px-3 py-2 text-sm text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-ci-blue-500 lg:rounded-2xl lg:text-base"
+                  >
+                    <span className="lg:flex-1">{item.label}</span>
+                    {item.missing > 0 ? (
+                      <span className="rounded-full bg-ci-yellow-100 px-2 text-xs font-bold text-ci-yellow-900">ขาด {item.missing}</span>
+                    ) : (
+                      <CheckCircle2 aria-label="กรอกครบแล้ว" className="h-4 w-4 text-ci-green-600" />
+                    )}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <p className="mt-4 hidden items-start gap-2 border-t border-stone-200 pt-4 text-sm text-stone-500 lg:flex">
+            <Lock aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+            ชื่อ เลขประจำตัวประชาชน และเลขที่สมัคร แก้ได้โดยเจ้าหน้าที่เท่านั้น
+          </p>
+        </aside>
 
-      {/* ที่อยู่ */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-        <div className="flex items-center gap-2 mb-4">
-          <Home className="w-4 h-4 text-[var(--primary)]" />
-          <h2 className="text-base font-semibold text-[var(--text-primary)]">ที่อยู่</h2>
-        </div>
-        {!editing ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {[
-              { label: "เลขที่", value: profile.addressNo },
-              { label: "หมู่ที่", value: profile.moo },
-              { label: "ถนน", value: profile.road },
-              { label: "ซอย", value: profile.soi },
-              { label: "หมู่บ้าน", value: profile.village },
-              { label: "ตำบล/แขวง", value: profile.subDistrict },
-              { label: "อำเภอ/เขต", value: profile.district },
-              { label: "จังหวัด", value: profile.addressProvince },
-              { label: "รหัสไปรษณีย์", value: profile.postalCode },
-              { label: "โทรศัพท์บ้าน", value: profile.homePhone },
-            ].map((item, i) => (
-              <div key={i} className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center shrink-0">
-                  <Home className="w-4 h-4 text-[var(--text-secondary)]" />
-                </div>
-                <div>
-                  <p className="text-xs text-[var(--text-secondary)]">{item.label}</p>
-                  <p className="text-sm font-medium text-[var(--text-primary)]">{item.value || "-"}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-4">
-              <div><label className={labelClass}>เลขที่</label><input value={form.addressNo || ""} onChange={(e) => setField("addressNo", e.target.value || null)} className={inputClass} /></div>
-              <div><label className={labelClass}>หมู่ที่</label><input value={form.moo || ""} onChange={(e) => setField("moo", e.target.value || null)} className={inputClass} /></div>
-              <div><label className={labelClass}>หมู่บ้าน</label><input value={form.village || ""} onChange={(e) => setField("village", e.target.value || null)} className={inputClass} /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div><label className={labelClass}>ถนน</label><input value={form.road || ""} onChange={(e) => setField("road", e.target.value || null)} className={inputClass} /></div>
-              <div><label className={labelClass}>ซอย</label><input value={form.soi || ""} onChange={(e) => setField("soi", e.target.value || null)} className={inputClass} /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div><label className={labelClass}>ตำบล/แขวง</label><input value={form.subDistrict || ""} onChange={(e) => setField("subDistrict", e.target.value || null)} className={inputClass} /></div>
-              <div><label className={labelClass}>อำเภอ/เขต</label><input value={form.district || ""} onChange={(e) => setField("district", e.target.value || null)} className={inputClass} /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className={labelClass}>จังหวัด</label>
-                <Select options={provinceOptions} value={form.addressProvince ? { value: form.addressProvince, label: form.addressProvince } : null}
-                  onChange={(opt) => setField("addressProvince", opt?.value || null)} placeholder="ค้นหาจังหวัด..." isClearable isSearchable
-                  noOptionsMessage={() => "ไม่พบจังหวัด"} styles={selectStyles} />
-              </div>
-              <div><label className={labelClass}>รหัสไปรษณีย์</label><input value={form.postalCode || ""} onChange={(e) => setField("postalCode", e.target.value || null)} className={inputClass} maxLength={5} /></div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ข้อมูลผู้ปกครอง */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-        <div className="flex items-center gap-2 mb-4">
-          <Users className="w-4 h-4 text-[var(--primary)]" />
-          <h2 className="text-base font-semibold text-[var(--text-primary)]">ข้อมูลผู้ปกครอง</h2>
-        </div>
-        {!editing ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {[
-              { label: "ชื่อ-สกุลผู้ปกครอง", value: profile.parentName },
-              { label: "ความสัมพันธ์", value: profile.parentRelation },
-              { label: "เบอร์โทรผู้ปกครอง", value: profile.parentPhone },
-              { label: "อีเมลผู้ปกครอง", value: profile.parentEmail },
-            ].map((item, i) => (
-              <div key={i} className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center shrink-0">
-                  <Users className="w-4 h-4 text-[var(--text-secondary)]" />
-                </div>
-                <div>
-                  <p className="text-xs text-[var(--text-secondary)]">{item.label}</p>
-                  <p className="text-sm font-medium text-[var(--text-primary)]">{item.value || "-"}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div><label className={labelClass}>ชื่อ-สกุลผู้ปกครอง</label><input value={form.parentName || ""} onChange={(e) => setField("parentName", e.target.value || null)} className={inputClass} /></div>
-              <div>
-                <label className={labelClass}>ความสัมพันธ์</label>
-                <select value={form.parentRelation || ""} onChange={(e) => setField("parentRelation", e.target.value || null)} className={inputClass}>
-                  <option value="">เลือกความสัมพันธ์</option>
-                  <option value="บิดา">บิดา</option>
-                  <option value="มารดา">มารดา</option>
-                  <option value="ปู่">ปู่</option>
-                  <option value="ย่า">ย่า</option>
-                  <option value="ตา">ตา</option>
-                  <option value="ยาย">ยาย</option>
-                  <option value="ลุง">ลุง</option>
-                  <option value="ป้า">ป้า</option>
-                  <option value="น้า">น้า</option>
-                  <option value="อา">อา</option>
-                  <option value="พี่">พี่</option>
-                  <option value="อื่นๆ">อื่นๆ</option>
-                </select>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div><label className={labelClass}>เบอร์โทรผู้ปกครอง</label><input value={form.parentPhone || ""} onChange={(e) => setField("parentPhone", e.target.value || null)} className={inputClass} placeholder="0xxxxxxxxx" /></div>
-              <div><label className={labelClass}>อีเมลผู้ปกครอง</label><input type="email" value={form.parentEmail || ""} onChange={(e) => setField("parentEmail", e.target.value || null)} className={inputClass} /></div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Document Upload */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-        <div className="flex items-center gap-2 mb-4">
-          <FileText className="w-4 h-4 text-[var(--primary)]" />
-          <h2 className="text-base font-semibold text-[var(--text-primary)]">อัปโหลดเอกสาร</h2>
-        </div>
-
-        {/* Revision banner */}
-        {reviewStatus === "REVISION" && revisionDocTypes.length > 0 && (
-          <div className="mb-4 px-4 py-3 bg-orange-50 border border-orange-200 rounded-lg flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-orange-500 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-medium text-orange-800">เอกสารต้องแก้ไข</p>
-              <p className="text-xs text-orange-600 mt-0.5">กรุณาอัปโหลดเอกสารที่มีเครื่องหมายสีส้มใหม่อีกครั้ง</p>
-              {reviewRemark && (
-                <p className="text-xs text-orange-700 mt-1"><span className="font-medium">หมายเหตุ:</span> {reviewRemark}</p>
-              )}
-            </div>
-          </div>
+        <div className="min-w-0 space-y-6">
+        {section(
+          "personal",
+          <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+            <Value label="ชื่อ-นามสกุล" wide>{name}</Value>
+            <Value label="วันเกิด">{profile.dateOfBirth && thaiDate(profile.dateOfBirth)}</Value>
+            <Value label="โทรศัพท์มือถือ">{phoneText(profile.phone)}</Value>
+            <Value label="อีเมล" wide>{profile.email}</Value>
+            <Value label="โรงเรียนเดิม">{profile.school}</Value>
+            <Value label="จังหวัดของโรงเรียน">{profile.province}</Value>
+          </dl>,
+          <p className="mb-5 flex items-start gap-2 rounded-2xl bg-stone-50 px-4 py-3 text-sm text-stone-600">
+            <Lock aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-stone-400" />
+            ชื่อ-นามสกุล เลขประจำตัวประชาชน และเลขที่สมัคร แก้ไขได้โดยเจ้าหน้าที่เท่านั้น
+          </p>,
         )}
 
-        <div className="space-y-4">
-          {Object.entries(docLabels).map(([type, label]) => {
-            const existing = profile.documents.find((d) => d.type === type);
-            const isUploading = uploading[type];
-            const needsRevision = reviewStatus === "REVISION" && revisionDocTypes.includes(type);
-            return (
-              <div key={type} className={`border rounded-lg p-4 ${needsRevision ? "border-orange-300 bg-orange-50/50" : "border-[var(--border)]"}`}>
-                <div className="flex items-center gap-2 mb-2">
-                  <p className="text-sm font-medium text-[var(--text-primary)]">{label}</p>
-                  {needsRevision && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-orange-100 text-orange-700 rounded-full text-xs font-medium">
-                      <AlertTriangle className="w-3 h-3" />ต้องแก้ไข
-                    </span>
-                  )}
-                </div>
-                {existing && !needsRevision ? (
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle className="w-4 h-4 text-[var(--primary)]" />
-                      <span className="text-xs text-[var(--primary)]">อัปโหลดแล้ว</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <a href={getFileUrl(existing.fileUrl)} target="_blank" rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 text-[var(--text-secondary)] rounded-lg text-xs font-medium hover:bg-gray-200 transition-colors">
-                        <Eye className="w-3.5 h-3.5" />ดูเอกสาร
-                      </a>
-                      <button onClick={() => handleDelete(type)}
-                        className="inline-flex items-center gap-1.5 px-2 py-1.5 bg-red-50 text-[var(--danger)] rounded-lg text-xs font-medium hover:bg-red-100 transition-colors cursor-pointer">
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ) : existing && needsRevision ? (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <AlertTriangle className="w-4 h-4 text-orange-500" />
-                        <span className="text-xs text-orange-600">กรุณาอัปโหลดใหม่</span>
-                      </div>
-                      <a href={getFileUrl(existing.fileUrl)} target="_blank" rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 text-[var(--text-secondary)] rounded-lg text-xs font-medium hover:bg-gray-200 transition-colors">
-                        <Eye className="w-3.5 h-3.5" />ดูเอกสารเดิม
-                      </a>
-                    </div>
-                    <label className={`flex flex-col items-center gap-2 py-4 border-2 border-dashed border-orange-300 rounded-lg cursor-pointer hover:border-orange-400 hover:bg-orange-50 transition-colors ${isUploading ? "pointer-events-none opacity-60" : ""}`}>
-                      {isUploading ? <Loader2 className="w-6 h-6 text-orange-500 animate-spin" /> : <Upload className="w-6 h-6 text-orange-400" />}
-                      <span className="text-sm text-orange-600">{isUploading ? "กำลังอัปโหลด..." : "คลิกเพื่ออัปโหลดไฟล์ใหม่"}</span>
-                      <span className="text-xs text-orange-400">รองรับ PDF, JPG, PNG</span>
-                      <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" disabled={isUploading}
-                        onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUpload(type, f); e.target.value = ""; }} />
-                    </label>
-                  </div>
-                ) : (
-                  <label className={`flex flex-col items-center gap-2 py-6 border-2 border-dashed border-gray-200 rounded-lg cursor-pointer hover:border-[var(--primary)] hover:bg-[var(--primary-light)]/30 transition-colors ${isUploading ? "pointer-events-none opacity-60" : ""}`}>
-                    {isUploading ? <Loader2 className="w-8 h-8 text-[var(--primary)] animate-spin" /> : <Upload className="w-8 h-8 text-gray-400" />}
-                    <span className="text-sm text-[var(--text-secondary)]">{isUploading ? "กำลังอัปโหลด..." : "คลิกเพื่อเลือกไฟล์"}</span>
-                    <span className="text-xs text-gray-400">รองรับ PDF, JPG, PNG</span>
-                    <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" disabled={isUploading}
-                      onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUpload(type, f); e.target.value = ""; }} />
-                  </label>
-                )}
-              </div>
-            );
-          })}
+        {section(
+          "address",
+          <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+            <Value label="ที่อยู่" wide>{addressLine(profile)}</Value>
+            <Value label="โทรศัพท์บ้าน">{phoneText(profile.homePhone)}</Value>
+          </dl>,
+        )}
+
+        {section(
+          "parent",
+          <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+            <Value label="ชื่อ-นามสกุล" wide>{profile.parentName}</Value>
+            <Value label="เกี่ยวข้องเป็น">{profile.parentRelation}</Value>
+            <Value label="โทรศัพท์">{phoneText(profile.parentPhone)}</Value>
+            <Value label="อีเมล" wide>{profile.parentEmail}</Value>
+          </dl>,
+        )}
         </div>
       </div>
-    </div>
+    </>
   );
 }

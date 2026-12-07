@@ -12,7 +12,7 @@ export default auth((req) => {
   // Public routes
   if (pathname === "/" || pathname === "/login") {
     if (isLoggedIn && pathname === "/login") {
-      const redirectUrl = role === "student" ? "/student/profile" : "/admin/dashboard";
+      const redirectUrl = role === "student" ? "/student" : "/admin/dashboard";
       return NextResponse.redirect(new URL(redirectUrl, req.url));
     }
     return NextResponse.next();
@@ -20,12 +20,15 @@ export default auth((req) => {
 
   // Protected routes
   if (!isLoggedIn) {
-    return NextResponse.redirect(new URL("/login", req.url));
+    // Staff areas land on the staff sign-in form; everything else on the student one
+    const loginUrl = new URL("/login", req.url);
+    if (pathname.startsWith("/admin")) loginUrl.searchParams.set("staff", "");
+    return NextResponse.redirect(loginUrl);
   }
 
   // Admin routes
   if (pathname.startsWith("/admin") && role === "student") {
-    return NextResponse.redirect(new URL("/student/profile", req.url));
+    return NextResponse.redirect(new URL("/student", req.url));
   }
 
   // Student routes

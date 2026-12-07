@@ -1,5 +1,46 @@
 @import "tailwindcss";
 
+/* LINE Seed Sans TH: SIL Open Font License 1.1, (c) LY Corp. https://seed.line.me */
+@font-face {
+  font-family: "LINE Seed Sans TH";
+  src: url("/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_Th.woff2") format("woff2");
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "LINE Seed Sans TH";
+  src: url("/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_Rg.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "LINE Seed Sans TH";
+  src: url("/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_Bd.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "LINE Seed Sans TH";
+  src: url("/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_XBd.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "LINE Seed Sans TH";
+  src: url("/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_He.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @font-face {
   font-family: "DB O3";
   src: url("/fonts/DB-O3-Std/DB O3 Std v4.woff2") format("woff2"),
@@ -64,10 +105,58 @@
 }
 
 @theme {
-  --font-sans: "DB O3", sans-serif;
+  --font-sans: "LINE Seed Sans TH", "DB O3", sans-serif;
+
+  /* CI colours of the วมว. logo (the four figures). 600/500 are the logo values. */
+  --color-ci-blue-50: #eef0fa;
+  --color-ci-blue-100: #dde1f4;
+  --color-ci-blue-200: #bcc3e9;
+  --color-ci-blue-300: #95a0da;
+  --color-ci-blue-400: #6e7bc6;
+  --color-ci-blue-500: #5563b5;
+  --color-ci-blue-600: #4452a4;
+  --color-ci-blue-700: #374387;
+  --color-ci-blue-800: #2c356b;
+  --color-ci-blue-900: #22294f;
+  --color-ci-blue-950: #161a33;
+
+  --color-ci-green-50: #e8f7ee;
+  --color-ci-green-100: #c9ecd7;
+  --color-ci-green-200: #96d9b1;
+  --color-ci-green-300: #5cc287;
+  --color-ci-green-400: #26a862;
+  --color-ci-green-500: #0b9f4f;
+  --color-ci-green-600: #019444;
+  --color-ci-green-700: #017a38;
+  --color-ci-green-800: #03602e;
+  --color-ci-green-900: #054a25;
+
+  --color-ci-orange-50: #fff1ec;
+  --color-ci-orange-100: #fde0d5;
+  --color-ci-orange-200: #fbbfa9;
+  --color-ci-orange-300: #f8977a;
+  --color-ci-orange-400: #f4724d;
+  --color-ci-orange-500: #ef5422;
+  --color-ci-orange-600: #d8441a;
+  --color-ci-orange-700: #b33615;
+  --color-ci-orange-800: #8c2c14;
+  --color-ci-orange-900: #6e2613;
+
+  --color-ci-yellow-50: #fef8e7;
+  --color-ci-yellow-100: #fdefc4;
+  --color-ci-yellow-200: #fbe08a;
+  --color-ci-yellow-300: #f8cd4c;
+  --color-ci-yellow-400: #f4bd25;
+  --color-ci-yellow-500: #e4a70f;
+  --color-ci-yellow-600: #c4880a;
+  --color-ci-yellow-700: #9c650c;
+  --color-ci-yellow-800: #7d5011;
+  --color-ci-yellow-900: #674213;
 }
 
 :root {
+  /* App-wide font. To go back to DB O3, swap the first family here and in @theme. */
+  --font-app: "LINE Seed Sans TH", "DB O3", sans-serif;
   --background: #FAFAFA;
   --surface: #FFFFFF;
   --border: #E5E7EB;
@@ -86,10 +175,956 @@
 }
 
 body {
-  font-family: "DB O3", sans-serif;
+  font-family: var(--font-app);
   background-color: var(--background);
   color: var(--text-primary);
 }
+
+@layer components {
+/* ─────────────────────────────────────────────────────────────
+   Buttons: soft pill with an inset "pressed glass" shadow
+   ───────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 9999px;
+  background-color: #fff;
+  color: #000;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: inset 0 -3px 5px 2px rgb(0 0 0 / 0.16);
+  transition: background-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.btn:hover {
+  background-color: #f1f1f1;
+  box-shadow: inset 0 -3px 5px 2px rgb(0 0 0 / 0.24);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:focus-visible,
+.btn-pill:focus-visible,
+.nav-link:focus-visible,
+.dock-item:focus-visible {
+  outline: 2px solid #2d62ff;
+  outline-offset: 2px;
+}
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn-sm {
+  padding: 0.35rem 1rem;
+  font-size: 1rem;
+}
+.btn-lg {
+  padding: 1rem 2rem;
+}
+.btn-dark {
+  background-color: #000;
+  color: #fff;
+  box-shadow:
+    inset 0 0 6px 4px rgb(255 255 255 / 0.3),
+    inset 0 -3px 5px 1px rgb(255 255 255 / 0.1);
+}
+.btn-dark:hover {
+  background-color: #292929;
+  box-shadow:
+    inset 0 0 6px 4px rgb(255 255 255 / 0.3),
+    inset 0 -3px 5px 1px rgb(255 255 255 / 0.1);
+}
+
+/* Small outlined pill with a trailing arrow */
+.btn-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.625rem 0.3rem 0.8rem;
+  border: 2px solid #b6b6b6;
+  border-radius: 9999px;
+  color: #5f5f5f;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: color 0.2s, border-color 0.2s;
+}
+.btn-pill:hover {
+  color: #000;
+  border-color: #000;
+}
+.btn-pill-light {
+  color: #fff;
+  border-color: rgb(255 255 255 / 0.5);
+}
+.btn-pill-light:hover {
+  color: #fff;
+  border-color: #fff;
+}
+
+/* Frosted glass surface (navbar, dock) */
+.glass {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  background-color: rgb(0 0 0 / 0.08);
+  background-image: linear-gradient(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.12));
+  box-shadow:
+    inset 0 0 8px rgb(255 255 255 / 0.15),
+    inset 0 -1px 2px rgb(255 255 255 / 0.35),
+    inset 0 2px 0 rgb(255 255 255 / 0.08);
+}
+
+/* Navbar links on glass (nowrap: keeps Thai labels on one line) */
+.nav-link {
+  padding: 0.25rem 0.85rem;
+  border-radius: 9999px;
+  color: #fff;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.2s;
+}
+@media (max-width: 479px) {
+  .nav-link {
+    padding: 0.25rem 0.5rem;
+    font-size: 1rem;
+  }
+}
+.nav-link:hover,
+.nav-link[aria-current="page"] {
+  background-color: rgb(0 0 0 / 0.1);
+}
+
+/* Hero headline: blur-in reveal */
+@keyframes blur-in {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+.blur-in {
+  animation: blur-in 0.9s cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+
+/* Dock: hovered item grows 30% and lifts, neighbours grow 8% */
+.dock-item {
+  position: relative;
+  flex: 0 0 auto;
+  width: 4.5rem;
+  transition: width 300ms cubic-bezier(0.2, 0.65, 0.3, 1);
+}
+.dock-item-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 0.95rem;
+  transition: translate 300ms cubic-bezier(0.2, 0.65, 0.3, 1);
+}
+.dock-tooltip {
+  position: absolute;
+  bottom: calc(100% + 22px);
+  left: 50%;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.625rem;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  background-color: rgb(0 0 0 / 0.25);
+  box-shadow: inset 0 -3px 4px rgb(0 0 0 / 0.3);
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 16px);
+  transition:
+    opacity 200ms ease-out,
+    transform 200ms cubic-bezier(0.2, 0.65, 0.3, 1),
+    visibility 0s linear 200ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dock-item:has(+ .dock-item:hover),
+  .dock-item:hover + .dock-item {
+    width: 4.86rem;
+  }
+  .dock-item:has(+ .dock-item:hover) > .dock-item-face,
+  .dock-item:hover + .dock-item > .dock-item-face {
+    translate: 0 -5px;
+  }
+  .dock-item:hover {
+    width: 5.85rem;
+    z-index: 3;
+  }
+  .dock-item:hover > .dock-item-face {
+    translate: 0 -10px;
+  }
+  .dock-item:hover > .dock-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    transition:
+      opacity 200ms ease-out,
+      transform 200ms cubic-bezier(0.2, 0.65, 0.3, 1),
+      visibility 0s;
+  }
+}
+
+/* Steps section: white cards with the soft inset of .btn, warm gold accents (smaller on phones) */
+.step-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  border-radius: 1.5rem;
+  border: 1px solid #ece9e4;
+  background-color: #fff;
+  box-shadow:
+    inset 0 -3px 6px rgb(0 0 0 / 0.035),
+    0 1px 2px rgb(28 25 23 / 0.04),
+    0 16px 32px -20px rgb(28 25 23 / 0.18);
+  scroll-margin-top: 6rem;
+  transition:
+    transform 300ms cubic-bezier(0.2, 0.65, 0.3, 1),
+    border-color 300ms,
+    box-shadow 300ms;
+}
+.step-card:hover,
+.step-card:target {
+  transform: translateY(-4px);
+  border-color: #fcd34d;
+  box-shadow:
+    inset 0 -3px 6px rgb(0 0 0 / 0.035),
+    0 1px 2px rgb(28 25 23 / 0.04),
+    0 24px 40px -20px rgb(28 25 23 / 0.22),
+    0 0 0 4px rgb(252 211 77 / 0.18);
+}
+/* Small light pill label (white-background counterpart of .glass chips) */
+.chip {
+  display: inline-block;
+  padding: 0.35rem 1rem;
+  border-radius: 9999px;
+  background-color: #f5f5f4;
+  color: #44403c;
+  font-weight: 500;
+  box-shadow: inset 0 -2px 4px rgb(0 0 0 / 0.07);
+}
+.step-num {
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  background-image: linear-gradient(180deg, #fbbf24, #d97706 60%, #92400e);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (min-width: 640px) {
+  .step-num {
+    font-size: 3rem;
+  }
+}
+@media (max-width: 639px) {
+  .step-card {
+    gap: 0.5rem;
+    padding: 1.25rem;
+  }
+}
+
+/* Scroll reveal: same blur-in as the hero, triggered when in view */
+.reveal {
+  opacity: 0;
+  filter: blur(12px);
+  transform: translateY(16px);
+  /* --reveal-delay staggers items; it only delays the reveal, never hover */
+  transition:
+    opacity 0.8s cubic-bezier(0.2, 0.65, 0.3, 1) var(--reveal-delay, 0ms),
+    filter 0.8s cubic-bezier(0.2, 0.65, 0.3, 1) var(--reveal-delay, 0ms),
+    transform 0.8s cubic-bezier(0.2, 0.65, 0.3, 1) var(--reveal-delay, 0ms);
+}
+.reveal.is-visible {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+.step-card.reveal.is-visible {
+  transition:
+    opacity 0.8s cubic-bezier(0.2, 0.65, 0.3, 1) var(--reveal-delay, 0ms),
+    filter 0.8s cubic-bezier(0.2, 0.65, 0.3, 1) var(--reveal-delay, 0ms),
+    transform 300ms cubic-bezier(0.2, 0.65, 0.3, 1),
+    border-color 300ms,
+    box-shadow 300ms;
+}
+.step-card.reveal.is-visible:hover,
+.step-card.reveal.is-visible:target {
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blur-in {
+    animation: none;
+  }
+  .reveal {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    transition: none;
+  }
+  .step-card {
+    transition: none;
+  }
+  .btn,
+  .dock-item,
+  .dock-item-face,
+  .dock-tooltip {
+    transition: none;
+  }
+}
+/* Text input with optional leading icon (wrap in .field-wrap) */
+.field {
+  width: 100%;
+  height: 3.25rem;
+  padding: 0 1rem;
+  border: 1px solid #e7e5e4;
+  border-radius: 1rem;
+  background-color: #fff;
+  color: #1c1917;
+  font-size: 1.0625rem;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.04);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.field::placeholder {
+  color: #a8a29e;
+}
+.field:focus {
+  outline: none;
+  border-color: #a8a29e;
+  box-shadow:
+    inset 0 1px 2px rgb(0 0 0 / 0.04),
+    0 0 0 4px rgb(28 25 23 / 0.06);
+}
+.field[aria-invalid="true"] {
+  border-color: #f87171;
+}
+.field-wrap {
+  position: relative;
+}
+.field-wrap > .field {
+  padding-left: 2.75rem;
+}
+.field-wrap > .field-icon {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  width: 1.125rem;
+  height: 1.125rem;
+  transform: translateY(-50%);
+  color: #a8a29e;
+  pointer-events: none;
+}
+
+/* Segmented control (two or more pill tabs) */
+.segmented {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border-radius: 9999px;
+  background-color: #f5f5f4;
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.07);
+}
+.segmented-item {
+  padding: 0.6rem 1rem;
+  border-radius: 9999px;
+  color: #78716c;
+  font-size: 1rem;
+  font-weight: 700;
+  transition: color 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+.segmented-item:hover {
+  color: #1c1917;
+}
+.segmented-item[aria-selected="true"] {
+  background-color: #fff;
+  color: #1c1917;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 4px 12px -4px rgb(0 0 0 / 0.12),
+    inset 0 -2px 3px rgb(0 0 0 / 0.04);
+}
+.segmented-item:focus-visible {
+  outline: 2px solid #2d62ff;
+  outline-offset: 2px;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Admin console: same pills / glass / soft insets as landing and
+   login, neutral stone palette (no gold). Scoped so student pages
+   keep their own tokens.
+
+   8-point system: every size below comes from these steps.
+     type     12/16 · 14/24 · 16/24 · 20/32 · 24/32 · 32/40  (size/line)
+     space    4 · 8 · 12 · 16 · 24 · 32 · 40 · 48
+     height   24 badge · 32 small control · 40 control · 48 row
+     radius   8 · 12 · 16 · 24 · 32 · full
+     icons    16 · 20
+   ───────────────────────────────────────────────────────────── */
+.admin-shell {
+  --background: #f5f5f4;
+  --surface: #fff;
+  --border: #ece9e4;
+  --primary: var(--color-ci-green-700);
+  --primary-hover: var(--color-ci-green-800);
+  --primary-light: var(--color-ci-green-50);
+  --secondary: var(--color-ci-blue-600);
+  --secondary-light: var(--color-ci-blue-50);
+  --text-primary: #1c1917;
+  --text-secondary: #78716c;
+
+  /* Tailwind text-* utilities read these, so inside the console they follow the scale */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 2rem;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 2rem;
+  --text-2xl: 2rem;
+  --text-2xl--line-height: 2.5rem;
+
+  background-color: var(--background);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+
+/* White card with the hairline + soft inset used by .step-card */
+.panel {
+  border-radius: 1.5rem;
+  border: 1px solid #ece9e4;
+  background-color: #fff;
+  box-shadow:
+    inset 0 -4px 8px rgb(0 0 0 / 0.025),
+    0 1px 2px rgb(28 25 23 / 0.04),
+    0 16px 32px -24px rgb(28 25 23 / 0.2);
+}
+
+/* Shared landing controls, resized to the console scale */
+.admin-shell .btn {
+  height: 2.5rem;
+  gap: 0.5rem;
+  padding: 0 1.5rem;
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+.admin-shell .btn > svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+.admin-shell .btn-sm {
+  height: 2rem;
+  padding: 0 1rem;
+}
+.admin-shell .chip {
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.admin-shell .segmented {
+  padding: 0.25rem;
+}
+.admin-shell .segmented-item {
+  height: 2rem;
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  line-height: 2rem;
+}
+.admin-shell .field {
+  height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+.admin-shell .field-wrap > .field {
+  padding-left: 2.5rem;
+}
+.admin-shell .field-wrap > .field-icon {
+  left: 1rem;
+  width: 1rem;
+  height: 1rem;
+}
+
+.btn-danger {
+  background-color: #dc2626;
+  color: #fff;
+  box-shadow:
+    inset 0 0 6px 4px rgb(255 255 255 / 0.2),
+    inset 0 -3px 5px 1px rgb(255 255 255 / 0.1);
+}
+.btn-danger:hover {
+  background-color: #b91c1c;
+}
+
+/* Round icon-only button (32) */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  color: #78716c;
+  transition: color 0.2s, background-color 0.2s;
+}
+.icon-btn > svg {
+  width: 1rem;
+  height: 1rem;
+}
+.icon-btn:hover {
+  background-color: #f5f5f4;
+  color: #1c1917;
+}
+.icon-btn-danger:hover {
+  background-color: #fef2f2;
+  color: #dc2626;
+}
+.icon-btn:disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}
+.icon-btn:focus-visible {
+  outline: 2px solid #2d62ff;
+  outline-offset: 2px;
+}
+
+/* Status pill with a leading dot (24 high) */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  border-radius: 9999px;
+  background-color: #f5f5f4;
+  color: #57534e;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1rem;
+  white-space: nowrap;
+}
+.badge::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background-color: currentColor;
+  transform: scale(0.75);
+}
+.badge-success { background-color: #ecfdf3; color: #15803d; }
+.badge-danger { background-color: #fef2f2; color: #b91c1c; }
+.badge-warning { background-color: #fff7ed; color: #c2410c; }
+.badge-info { background-color: #eff6ff; color: #1d4ed8; }
+.badge-muted { background-color: #f5f5f4; color: #a8a29e; }
+
+/* Compact inputs: 40 (sm) and 32 (xs) */
+.field-sm {
+  height: 2.5rem;
+}
+.admin-shell .field-xs {
+  height: 2rem;
+  padding: 0 0.75rem;
+  border-radius: 0.5rem;
+}
+.admin-shell textarea.field {
+  height: auto;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  resize: none;
+}
+select.field {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2378716c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 1rem center;
+  background-size: 1rem;
+  background-repeat: no-repeat;
+}
+.field[readonly] {
+  background-color: #fafaf9;
+}
+.field-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: #57534e;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+}
+
+/* Sidebar navigation (40 high): active item is a small .btn-dark pill */
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  border-radius: 9999px;
+  color: #57534e;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+  white-space: nowrap;
+  transition: color 0.2s, background-color 0.2s;
+}
+.side-link > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+.side-link:hover {
+  background-color: #f5f5f4;
+  color: #1c1917;
+}
+.side-link[aria-current="page"] {
+  background-color: #000;
+  color: #fff;
+  font-weight: 700;
+  box-shadow:
+    inset 0 0 6px 4px rgb(255 255 255 / 0.25),
+    inset 0 -3px 5px 1px rgb(255 255 255 / 0.1);
+}
+.side-link:focus-visible {
+  outline: 2px solid #2d62ff;
+  outline-offset: 2px;
+}
+
+/* Modal: same frosted backdrop and rounded card as the SweetAlert theme */
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(28 25 23 / 0.28);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  animation: backdrop-in 0.2s ease-out both;
+}
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: calc(100svh - 2rem);
+  border-radius: 1.5rem;
+  background-color: #fff;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 32px 64px -24px rgb(28 25 23 / 0.45);
+  animation: modal-in 0.3s cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+
+/* Selectable row in a modal (status choices, document checkboxes): 48 high */
+.option-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid #e7e5e4;
+  border-radius: 0.75rem;
+  background-color: #fff;
+  color: #44403c;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+.option-card:hover {
+  border-color: #d6d3d1;
+}
+.option-card[aria-pressed="true"],
+.option-card:has(input:checked) {
+  border-color: #1c1917;
+  color: #1c1917;
+  box-shadow: 0 0 0 4px rgb(28 25 23 / 0.06);
+}
+.option-card:focus-visible {
+  outline: 2px solid #2d62ff;
+  outline-offset: 2px;
+}
+
+/* Data table (cells don't wrap; the table scrolls sideways on small screens). Rows are 48. */
+.tbl {
+  width: 100%;
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+.tbl th {
+  height: 2.5rem;
+  padding: 0 1rem;
+  box-shadow: inset 0 -1px 0 #f0eeeb; /* divider without adding a pixel to the 8-pt row */
+  color: #a8a29e;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+  text-align: left;
+  white-space: nowrap;
+}
+.tbl td {
+  height: 3rem;
+  padding: 0.5rem 1rem;
+  box-shadow: inset 0 -1px 0 #f5f5f4; /* same: keeps rows at exactly 48 */
+  color: #1c1917;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.tbl tbody tr {
+  transition: background-color 0.15s;
+}
+.tbl tbody tr:hover {
+  background-color: #fafaf9;
+}
+.tbl tbody tr:last-child td {
+  box-shadow: none;
+}
+
+/* Scrollbars in the admin console: a slim pill with no arrows or track, a little wider on hover.
+   (Chrome ignores these if scrollbar-color/-width is set anywhere above, so don't set them.) */
+html:has(.admin-shell)::-webkit-scrollbar,
+.admin-shell ::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+html:has(.admin-shell)::-webkit-scrollbar-track,
+html:has(.admin-shell)::-webkit-scrollbar-corner,
+.admin-shell ::-webkit-scrollbar-track,
+.admin-shell ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+html:has(.admin-shell)::-webkit-scrollbar-button,
+.admin-shell ::-webkit-scrollbar-button {
+  display: none;
+}
+html:has(.admin-shell)::-webkit-scrollbar-thumb,
+.admin-shell ::-webkit-scrollbar-thumb {
+  border: 4px solid transparent;
+  border-radius: 9999px;
+  background-color: rgb(28 25 23 / 0.2);
+  background-clip: padding-box;
+}
+html:has(.admin-shell)::-webkit-scrollbar-thumb:hover,
+.admin-shell ::-webkit-scrollbar-thumb:hover {
+  border-width: 3px;
+  background-color: rgb(28 25 23 / 0.36);
+}
+/* On dark surfaces (review workspace) */
+.admin-shell .scroll-dark ::-webkit-scrollbar-thumb,
+.admin-shell .scroll-dark::-webkit-scrollbar-thumb {
+  background-color: rgb(255 255 255 / 0.16);
+}
+.admin-shell .scroll-dark ::-webkit-scrollbar-thumb:hover,
+.admin-shell .scroll-dark::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(255 255 255 / 0.32);
+}
+/* Firefox has no ::-webkit-scrollbar: use its thin bar with the same colours */
+@supports not selector(::-webkit-scrollbar) {
+  .admin-shell,
+  html:has(.admin-shell) {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(28 25 23 / 0.24) transparent;
+  }
+  .admin-shell .scroll-dark {
+    scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+  }
+}
+
+/* CI colours in the console (from the วมว. logo). One job per colour:
+     green  = primary action, current page; also passed / approved
+     blue   = secondary accents: focus, selection, charts, counts, info
+     orange = failed / rejected / destructive
+     yellow = waiting on someone (needs revision)
+   Scoped to .admin-shell so student pages keep their own look. */
+/* Flat buttons in the console: one solid fill, no inner glow or soft edge.
+   Neutral buttons are white with a hairline so they show on white panels too. */
+.admin-shell .btn,
+.admin-shell .btn:hover {
+  box-shadow: none;
+}
+.admin-shell .btn {
+  border: 1px solid #e7e5e4;
+}
+.admin-shell .btn:hover {
+  background-color: #fafaf9;
+  border-color: #d6d3d1;
+}
+/* On the dark review workspace a light hairline would glow: keep it faint */
+.admin-shell .scroll-dark .btn,
+.admin-shell .scroll-dark .btn:hover {
+  border-color: rgb(255 255 255 / 0.06);
+}
+/* Primary: the logo green one step darker, so white text stays readable (5.5:1) */
+.admin-shell .btn-dark {
+  background-color: var(--color-ci-green-700);
+}
+.admin-shell .btn-dark:hover {
+  background-color: var(--color-ci-green-800);
+  border-color: transparent;
+}
+.admin-shell .btn-danger {
+  background-color: var(--color-ci-orange-600);
+}
+.admin-shell .btn-danger:hover {
+  background-color: var(--color-ci-orange-700);
+  border-color: transparent;
+}
+.admin-shell :is(.btn-dark, .btn-success, .btn-danger) {
+  border-color: transparent;
+  color: #fff;
+}
+.admin-shell .btn-success {
+  background-color: var(--color-ci-green-700);
+}
+.admin-shell .btn-success:hover {
+  background-color: var(--color-ci-green-800);
+  border-color: transparent;
+}
+.admin-shell .icon-btn-danger:hover {
+  background-color: var(--color-ci-orange-50);
+  color: var(--color-ci-orange-600);
+}
+.admin-shell .side-link[aria-current="page"] {
+  background-color: var(--color-ci-green-700);
+  box-shadow: none;
+}
+.admin-shell :is(.btn, .icon-btn, .side-link, .option-card, .segmented-item, a, button):focus-visible {
+  outline-color: var(--color-ci-blue-500);
+}
+.admin-shell .field:focus {
+  border-color: var(--color-ci-blue-400);
+  box-shadow: 0 0 0 4px rgb(68 82 164 / 0.12);
+}
+.admin-shell .option-card[aria-pressed="true"],
+.admin-shell .option-card:has(input:checked) {
+  border-color: var(--color-ci-blue-600);
+  box-shadow: 0 0 0 4px rgb(68 82 164 / 0.12);
+}
+.admin-shell .badge-success { background-color: var(--color-ci-green-50); color: var(--color-ci-green-700); }
+.admin-shell .badge-danger { background-color: var(--color-ci-orange-50); color: var(--color-ci-orange-700); }
+.admin-shell .badge-warning { background-color: var(--color-ci-yellow-50); color: var(--color-ci-yellow-800); }
+.admin-shell .badge-info { background-color: var(--color-ci-blue-50); color: var(--color-ci-blue-700); }
+/* SweetAlert lives outside the shell: default confirm button follows the console */
+html:has(.admin-shell) .swal2-container {
+  --swal2-confirm-button-background-color: var(--color-ci-green-700);
+}
+html:has(.admin-shell) .swal2-container .swal2-styled {
+  box-shadow: none;
+}
+
+/* Content swap inside an open modal (e.g. next applicant): quick fade, no re-open */
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.swap-in {
+  animation: swap-in 0.18s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal,
+  .modal-backdrop,
+  .swap-in {
+    animation: none;
+  }
+}
+
+} /* end @layer components */
+
+/* Unlayered so it beats react-datepicker's own (unlayered) stylesheet */
+/* react-datepicker in the same neutral style */
+.react-datepicker-popper {
+  z-index: 60;
+}
+.react-datepicker {
+  border: 1px solid #ece9e4;
+  border-radius: 1rem;
+  overflow: hidden;
+  color: #1c1917;
+  font-family: var(--font-app);
+  font-size: 0.875rem;
+  box-shadow: 0 24px 48px -20px rgb(28 25 23 / 0.3);
+}
+.react-datepicker__header {
+  border-bottom: 1px solid #f0eeeb;
+  background-color: #fafaf9;
+}
+.react-datepicker__triangle {
+  display: none;
+}
+.react-datepicker__day--selected,
+.react-datepicker__day--keyboard-selected,
+.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected {
+  border-radius: 9999px;
+  background-color: #1c1917 !important;
+  color: #fff !important;
+}
+.react-datepicker__day:hover {
+  border-radius: 9999px;
+}
+.react-datepicker__close-icon::after {
+  background-color: #a8a29e;
+}
+
 
 /* Force DB O3 on ALL elements including third-party components */
 *,
@@ -99,7 +1134,7 @@ body {
 }
 
 input, button, textarea, select, option {
-  font-family: "DB O3", sans-serif;
+  font-family: var(--font-app);
 }
 
 /* SweetAlert2 */
@@ -109,7 +1144,224 @@ input, button, textarea, select, option {
 .swal2-confirm,
 .swal2-cancel,
 .swal2-input {
-  font-family: "DB O3", sans-serif !important;
+  font-family: var(--font-app) !important;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SweetAlert2 theme: frosted backdrop, rounded white card,
+   gradient status icon with soft rings, pill buttons.
+   Applies to every Swal.fire() in the app.
+   ───────────────────────────────────────────────────────────── */
+.swal2-container.swal2-backdrop-show {
+  background: rgb(28 25 23 / 0.28);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.swal2-container .swal2-popup {
+  width: min(24rem, calc(100vw - 2rem));
+  padding: 2.25rem 1.75rem 1.75rem;
+  border-radius: 2rem;
+  background: #fff;
+  color: #1c1917;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 32px 64px -24px rgb(28 25 23 / 0.45);
+}
+.swal2-container .swal2-close {
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  color: #a8a29e;
+  font-size: 1.75rem;
+  transition: color 0.2s, background-color 0.2s;
+}
+.swal2-container .swal2-close:hover {
+  color: #44403c;
+  background-color: #f5f5f4;
+}
+.swal2-container .swal2-close:focus-visible {
+  outline: 2px solid #2d62ff;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.swal2-container .swal2-title {
+  padding: 0;
+  margin-top: 1.5rem;
+  color: #1c1917;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.swal2-container .swal2-html-container {
+  margin: 0.625rem 0 0;
+  padding: 0;
+  color: #78716c;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+/* Emphasised line inside html: e.g. the account or item the message is about */
+.swal2-container .swal-emph {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: #1c1917;
+  font-size: 1.125rem;
+  font-weight: 700;
+  word-break: break-all;
+}
+.swal2-container .swal-note {
+  display: block;
+  margin-top: 0.75rem;
+  color: #a8a29e;
+  font-size: 0.9375rem;
+}
+
+/* Status icon: gradient disc, white glyph, two hairline rings */
+.swal2-container .swal2-icon {
+  --ic-from: #60a5fa;
+  --ic-to: #2563eb;
+  --ic-ring: 37 99 235;
+  --ic-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E");
+  position: relative;
+  width: 4rem;
+  height: 4rem;
+  margin: 1.25rem auto 0;
+  border: 0;
+  border-radius: 9999px;
+  background-image: linear-gradient(160deg, var(--ic-from), var(--ic-to));
+  box-shadow:
+    inset 0 -3px 6px rgb(0 0 0 / 0.18),
+    inset 0 2px 3px rgb(255 255 255 / 0.35),
+    0 0 0 0.6rem #fff,
+    0 0 0 calc(0.6rem + 1px) rgb(var(--ic-ring) / 0.22),
+    0 0 0 1.25rem #fff,
+    0 0 0 calc(1.25rem + 1px) rgb(var(--ic-ring) / 0.12),
+    0 10px 30px -6px rgb(var(--ic-ring) / 0.45);
+}
+.swal2-container .swal2-icon > * {
+  display: none !important;
+}
+.swal2-container .swal2-icon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 1.75rem;
+  height: 1.75rem;
+  background-color: #fff;
+  -webkit-mask: var(--ic-glyph) center / contain no-repeat;
+  mask: var(--ic-glyph) center / contain no-repeat;
+}
+.swal2-container .swal2-icon.swal2-icon-show {
+  animation: swal-icon-pop 0.5s cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+@keyframes swal-icon-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.swal2-container .swal2-icon.swal2-success {
+  --ic-from: #4ade80;
+  --ic-to: #16a34a;
+  --ic-ring: 22 163 74;
+  --ic-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+.swal2-container .swal2-icon.swal2-error {
+  --ic-from: #f87171;
+  --ic-to: #dc2626;
+  --ic-ring: 220 38 38;
+  --ic-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E");
+}
+.swal2-container .swal2-icon.swal2-warning {
+  --ic-from: #fbbf24;
+  --ic-to: #d97706;
+  --ic-ring: 217 119 6;
+  --ic-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 6.5v7M12 17.5h.01'/%3E%3C/svg%3E");
+}
+.swal2-container .swal2-icon.swal2-question {
+  --ic-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 18h.01'/%3E%3C/svg%3E");
+}
+
+/* Buttons: pills matching .btn-dark / light chip */
+.swal2-container .swal2-actions {
+  width: 100%;
+  margin-top: 1.75rem;
+  gap: 0.5rem;
+  flex-wrap: nowrap;
+}
+/* Equal-width pills on one line: 48 high, label never wraps */
+.swal2-container .swal2-styled {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 3rem;
+  margin: 0;
+  padding: 0 1rem;
+  border-radius: 9999px;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.2s, filter 0.2s;
+}
+.swal2-container .swal2-styled:focus,
+.swal2-container .swal2-styled:focus-visible {
+  box-shadow: none;
+}
+.swal2-container .swal2-styled:focus-visible {
+  outline: 2px solid #d6d3d1;
+  outline-offset: 3px;
+}
+/* Swal puts confirmButtonColor into this variable on the button itself; default to black */
+.swal2-container {
+  --swal2-confirm-button-background-color: #000;
+}
+.swal2-container .swal2-styled.swal2-confirm {
+  background-color: var(--swal2-confirm-button-background-color);
+  color: #fff;
+  box-shadow:
+    inset 0 0 6px 4px rgb(255 255 255 / 0.22),
+    inset 0 -3px 5px 1px rgb(255 255 255 / 0.1);
+}
+.swal2-container .swal2-styled.swal2-confirm:hover {
+  background-image: none;
+  filter: brightness(1.15);
+}
+.swal2-container .swal2-styled.swal2-cancel,
+.swal2-container .swal2-styled.swal2-deny {
+  background-color: #f5f5f4;
+  color: #44403c;
+  box-shadow: inset 0 -3px 5px rgb(0 0 0 / 0.08);
+}
+.swal2-container .swal2-styled.swal2-cancel:hover,
+.swal2-container .swal2-styled.swal2-deny:hover {
+  background-image: none;
+  background-color: #e7e5e4;
+}
+.swal2-container .swal2-input,
+.swal2-container .swal2-select,
+.swal2-container .swal2-textarea {
+  border-radius: 0.875rem;
+  border-color: #e7e5e4;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.04);
+}
+.swal2-container .swal2-input:focus,
+.swal2-container .swal2-select:focus,
+.swal2-container .swal2-textarea:focus {
+  border-color: #a8a29e;
+  box-shadow: 0 0 0 4px rgb(28 25 23 / 0.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  .swal2-container .swal2-icon.swal2-icon-show {
+    animation: none;
+  }
 }
 
 /* React Select */
@@ -122,12 +1374,12 @@ input, button, textarea, select, option {
 [class*="-placeholder"],
 [class*="-singleValue"],
 [class*="-input"] {
-  font-family: "DB O3", sans-serif !important;
+  font-family: var(--font-app) !important;
 }
 
 /* React DatePicker custom styles */
 .react-datepicker {
-  font-family: "DB O3", sans-serif !important;
+  font-family: var(--font-app) !important;
   border: 1px solid var(--border) !important;
   border-radius: 0.75rem !important;
   box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1) !important;
@@ -177,4 +1429,27 @@ input, button, textarea, select, option {
 .react-datepicker__close-icon::after {
   background-color: var(--text-secondary) !important;
   font-size: 14px !important;
+}
+
+/* Student menu sheet / dropdown */
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Student bottom sheet: slides on phones, pops on wider screens */
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+}
+@keyframes sheet-down {
+  to { transform: translateY(100%); }
+}
+@keyframes pop-out {
+  to { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes fade-out {
+  to { opacity: 0; }
 }

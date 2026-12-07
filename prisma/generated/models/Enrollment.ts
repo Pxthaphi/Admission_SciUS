@@ -559,10 +559,6 @@ export type EnrollmentCreaterevisionDocTypesInput = {
   set: string[]
 }
 
-export type EnumConfirmationStatusFieldUpdateOperationsInput = {
-  set?: $Enums.ConfirmationStatus
-}
-
 export type EnrollmentUpdaterevisionDocTypesInput = {
   set?: string[]
   push?: string | string[]

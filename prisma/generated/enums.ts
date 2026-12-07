@@ -20,7 +20,9 @@ export type AdminRole = (typeof AdminRole)[keyof typeof AdminRole]
 
 export const DocumentType = {
   INTENT_CONFIRM: 'INTENT_CONFIRM',
+  INTENT_WAIVE: 'INTENT_WAIVE',
   FEE_PAYMENT: 'FEE_PAYMENT',
+  FEE_EXEMPT: 'FEE_EXEMPT',
   ENROLLMENT_CONFIRM: 'ENROLLMENT_CONFIRM',
   ENROLLMENT_CONTRACT: 'ENROLLMENT_CONTRACT',
   SCHOOL_TRANSFER: 'SCHOOL_TRANSFER'
@@ -55,6 +57,14 @@ export const ExamResultStatus = {
 } as const
 
 export type ExamResultStatus = (typeof ExamResultStatus)[keyof typeof ExamResultStatus]
+
+
+export const FeeOption = {
+  PAY: 'PAY',
+  EXEMPT: 'EXEMPT'
+} as const
+
+export type FeeOption = (typeof FeeOption)[keyof typeof FeeOption]
 
 
 export const ConfirmationStatus = {

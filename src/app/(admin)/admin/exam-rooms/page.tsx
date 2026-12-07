@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/shared/data-table";
 import { Save, Trash2, Shuffle } from "lucide-react";
+import { PageHeader, PageLoader } from "@/components/admin/ui";
 import Swal from "sweetalert2";
 import { toast } from "sonner";
 import { ExportButtons } from "@/components/shared/export-buttons";
@@ -77,18 +78,17 @@ export default function ExamRoomsPage() {
     const { value: formValues } = await Swal.fire({
       title: "จัดห้องสอบอัตโนมัติ",
       html: `
-        <div style="text-align:left;font-size:14px;">
-          <p style="margin-bottom:12px;">จะจัดห้องสอบให้ ${unassigned.length} คนที่ยังไม่มีห้อง</p>
-          <label style="display:block;margin-bottom:4px;">จำนวนคนต่อห้อง</label>
-          <input id="swal-per-room" type="number" min="1" value="30" class="swal2-input" style="margin:0 0 12px 0;width:100%;" />
-          <label style="display:block;margin-bottom:4px;">เริ่มห้องที่</label>
-          <input id="swal-start-room" type="number" min="1" value="1" class="swal2-input" style="margin:0;width:100%;" />
-        </div>
-      `,
+ <div style="text-align:left;">
+ <p style="margin-bottom:16px;">จะจัดห้องสอบให้ <b style="color:#1c1917">${unassigned.length} คน</b> ที่ยังไม่มีห้อง</p>
+ <label class="field-label" for="swal-per-room">จำนวนคนต่อห้อง</label>
+ <input id="swal-per-room" type="number" min="1" value="30" class="field field-sm" style="margin-bottom:12px;" />
+ <label class="field-label" for="swal-start-room">เริ่มห้องที่</label>
+ <input id="swal-start-room" type="number" min="1" value="1" class="field field-sm" />
+ </div>
+ `,
       showCancelButton: true,
       cancelButtonText: "ยกเลิก",
       confirmButtonText: "จัดห้อง",
-      confirmButtonColor: "var(--primary)",
       preConfirm: () => ({
         perRoom: parseInt((document.getElementById("swal-per-room") as HTMLInputElement).value) || 30,
         startRoom: parseInt((document.getElementById("swal-start-room") as HTMLInputElement).value) || 1,
@@ -122,8 +122,9 @@ export default function ExamRoomsPage() {
         <input
           value={changes[row.original.id]?.roomNumber ?? row.original.roomNumber}
           onChange={(e) => setChanges((p) => ({ ...p, [row.original.id]: { ...p[row.original.id], roomNumber: e.target.value } }))}
-          className="w-20 text-xs border border-[var(--border)] rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-[var(--primary)]"
+          className="field field-xs w-24 tabular-nums"
           placeholder="ห้อง"
+          aria-label={`ห้องสอบของ ${row.original.firstName}`}
           readOnly={isViewer}
         />
       ),
@@ -134,8 +135,9 @@ export default function ExamRoomsPage() {
         <input
           value={changes[row.original.id]?.seatNumber ?? row.original.seatNumber}
           onChange={(e) => setChanges((p) => ({ ...p, [row.original.id]: { ...p[row.original.id], seatNumber: e.target.value } }))}
-          className="w-20 text-xs border border-[var(--border)] rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-[var(--primary)]"
+          className="field field-xs w-24 tabular-nums"
           placeholder="ที่นั่ง"
+          aria-label={`เลขที่นั่งของ ${row.original.firstName}`}
           readOnly={isViewer}
         />
       ),
@@ -146,11 +148,18 @@ export default function ExamRoomsPage() {
         if (isViewer) return null;
         return (
           <div className="flex items-center gap-1">
-            <button onClick={() => handleSave(row.original.id)} disabled={!changes[row.original.id]} className="p-1.5 rounded-lg hover:bg-gray-100 text-[var(--primary)] disabled:opacity-30" title="บันทึก">
-              <Save className="w-4 h-4" />
-            </button>
-            <button onClick={() => handleDelete(row.original)} className="p-1.5 rounded-lg hover:bg-gray-100 text-[var(--danger)]" title="ลบห้องสอบ">
-              <Trash2 className="w-4 h-4" />
+            {changes[row.original.id] ? (
+              <button type="button" onClick={() => handleSave(row.original.id)} className="btn btn-dark btn-sm">
+                <Save />
+                บันทึก
+              </button>
+            ) : (
+              <button type="button" disabled className="icon-btn" aria-label="บันทึก (ยังไม่มีการเปลี่ยนแปลง)">
+                <Save />
+              </button>
+            )}
+            <button type="button" onClick={() => handleDelete(row.original)} className="icon-btn icon-btn-danger" aria-label="ลบห้องสอบ" title="ลบห้องสอบ">
+              <Trash2 />
             </button>
           </div>
         );
@@ -158,21 +167,25 @@ export default function ExamRoomsPage() {
     },
   ];
 
-  if (loading) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" /></div>;
+  if (loading) return <PageLoader />;
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-semibold text-[var(--text-primary)]">จัดการห้องสอบ</h1>
-        <div className="flex items-center gap-2">
-          <ExportButtons page="exam-rooms" />
-          {!isViewer && (
-            <button onClick={handleAutoAssign} className="flex items-center gap-1.5 px-3 py-2 bg-[var(--primary)] text-white rounded-lg text-xs font-medium hover:bg-[var(--primary-hover)] transition-colors">
-              <Shuffle className="w-3.5 h-3.5" />จัดห้องอัตโนมัติ
-            </button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="จัดการห้องสอบ"
+        description={`จัดห้องแล้ว ${data.filter((r) => r.roomNumber).length} จาก ${data.length} คน`}
+        actions={
+          <>
+            <ExportButtons page="exam-rooms" />
+            {!isViewer && (
+              <button type="button" onClick={handleAutoAssign} className="btn btn-dark btn-sm">
+                <Shuffle />
+                จัดห้องอัตโนมัติ
+              </button>
+            )}
+          </>
+        }
+      />
       <DataTable columns={columns} data={data} searchPlaceholder="ค้นหาเลขผู้สอบ, ชื่อ, โรงเรียน..." />
     </div>
   );

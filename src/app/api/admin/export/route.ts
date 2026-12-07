@@ -5,6 +5,7 @@ import ExcelJS from "exceljs";
 import jsPDF from "jspdf";
 import fs from "fs";
 import path from "path";
+import { effectiveFeeOption, effectiveIntent } from "@/lib/round2";
 
 const statusLabels: Record<string, string> = {
   PENDING: "รอตรวจสอบ",
@@ -36,7 +37,10 @@ async function getDocumentsData() {
   });
   const rows = reviews.map((r) => {
     const s = r.student;
-    const docs = s.documents.filter((d: any) => ["INTENT_CONFIRM", "FEE_PAYMENT"].includes(d.type));
+    const uploaded = s.documents.map((d) => d.type as string);
+    const intent = effectiveIntent(s.intentStatus, uploaded);
+    const fee = effectiveFeeOption(s.feeOption, uploaded);
+    const feeDoc = fee === "EXEMPT" ? "FEE_EXEMPT" : "FEE_PAYMENT";
     return {
       _sortStatus: docStatusOrder[r.status] ?? 99,
       _sortExamId: s.examId || "zzz",
@@ -44,8 +48,14 @@ async function getDocumentsData() {
       name: `${s.prefix || ""}${s.firstName} ${s.lastName}`,
       school: s.school || "-",
       province: s.province || "-",
-      intentConfirm: docs.some((d: any) => d.type === "INTENT_CONFIRM") ? "อัปโหลดแล้ว" : "ยังไม่อัปโหลด",
-      feePayment: docs.some((d: any) => d.type === "FEE_PAYMENT") ? "อัปโหลดแล้ว" : "ยังไม่อัปโหลด",
+      intent:
+        intent === "WAIVED"
+          ? `สละสิทธิ์${uploaded.includes("INTENT_WAIVE") ? "" : " (ยังไม่แนบหนังสือ)"}`
+          : intent === "CONFIRMED" ? "ยืนยันสิทธิ์" : "ยังไม่เลือก",
+      fee:
+        intent !== "CONFIRMED" ? "-"
+        : !fee ? "ยังไม่เลือก"
+        : `${fee === "EXEMPT" ? "ขอยกเว้น" : "ชำระเงิน"} (${uploaded.includes(feeDoc) ? "แนบแล้ว" : "ยังไม่แนบ"})`,
       status: label(r.status),
       remark: r.remark || "-",
     };
@@ -154,9 +164,9 @@ type PageConfig = {
 const pageConfigs: Record<string, PageConfig> = {
   documents: {
     title: "ตรวจสอบเอกสาร",
-    headers: ["เลขผู้สอบ", "ชื่อ-สกุล", "โรงเรียน", "จังหวัด", "แจ้งความจำนง", "ชำระค่าธรรมเนียม", "สถานะ", "หมายเหตุ"],
-    keys: ["examId", "name", "school", "province", "intentConfirm", "feePayment", "status", "remark"],
-    widths: [12, 28, 28, 14, 14, 16, 12, 18],
+    headers: ["เลขผู้สอบ", "ชื่อ-สกุล", "โรงเรียน", "จังหวัด", "สิทธิ์สอบรอบสอง", "ค่าธรรมเนียม", "สถานะ", "หมายเหตุ"],
+    keys: ["examId", "name", "school", "province", "intent", "fee", "status", "remark"],
+    widths: [12, 28, 28, 14, 16, 20, 12, 18],
     getData: getDocumentsData,
   },
   eligibility: {

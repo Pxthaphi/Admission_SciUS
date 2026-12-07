@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { StatusBadge } from "@/components/shared/status-badge";
-import { Upload, Trophy, Clock, AlertTriangle, CalendarClock, Ban, CheckCircle, Loader2, Eye, X } from "lucide-react";
-import { toast } from "sonner";
-import { getFileUrl } from "@/lib/utils";
+import Link from "next/link";
 import Swal from "sweetalert2";
+import { toast } from "sonner";
+import { AlertTriangle, Ban, CalendarClock, CheckCircle2, CircleSlash, Clock, Trophy } from "lucide-react";
+import { Banner, Chip, FileSlot, LoadError, PageHeading, dangerButton, panel, primaryButton, quietButton, type Tone } from "@/components/student/ui";
+import { cn } from "@/lib/utils";
 
 type EnrollmentData = {
   allowed: boolean;
@@ -30,299 +31,235 @@ type EnrollmentData = {
   reserveQueueMessage: string | null;
 };
 
-const enrollDocLabels: Record<string, string> = {
-  ENROLLMENT_CONFIRM: "หนังสือยืนยันสิทธิ์เข้าเป็นนักเรียน ม.4",
-  ENROLLMENT_CONTRACT: "หนังสือสัญญามอบตัว โครงการ วมว.",
-  SCHOOL_TRANSFER: "หนังสือมอบตัว ร.ร.ป่าพะยอมพิทยาคม",
+const ENROLL_DOCS: { type: string; label: string; hint: string }[] = [
+  { type: "ENROLLMENT_CONFIRM", label: "หนังสือยืนยันสิทธิ์เข้าเป็นนักเรียน ม.4", hint: "ถ่ายรูปหรือสแกนให้เห็นครบทุกหน้า" },
+  { type: "ENROLLMENT_CONTRACT", label: "หนังสือสัญญามอบตัว โครงการ วมว.", hint: "ถ่ายรูปหรือสแกนให้เห็นครบทุกหน้า" },
+  { type: "SCHOOL_TRANSFER", label: "หนังสือมอบตัว ร.ร.ป่าพะยอมพิทยาคม", hint: "ถ่ายรูปหรือสแกนให้เห็นครบทุกหน้า" },
+];
+
+const CONFIRMATION: Record<string, { tone: Tone; text: string }> = {
+  PENDING: { tone: "warning", text: "ยังไม่ได้ยืนยันสิทธิ์" },
+  CONFIRMED: { tone: "success", text: "ยืนยันสิทธิ์แล้ว" },
+  WAIVED: { tone: "danger", text: "สละสิทธิ์แล้ว" },
 };
+const REVIEW: Record<string, { tone: Tone; text: string }> = {
+  PENDING: { tone: "warning", text: "รอเจ้าหน้าที่ตรวจ" },
+  APPROVED: { tone: "success", text: "เอกสารผ่านแล้ว" },
+  REVISION: { tone: "danger", text: "ต้องแก้ไข" },
+};
+
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export default function StudentEnrollmentPage() {
   const [data, setData] = useState<EnrollmentData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState<Record<string, boolean>>({});
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const fetchData = () => {
+  const fetchData = () =>
     fetch("/api/student/enrollment")
-      .then((r) => r.json())
-      .then(setData)
-      .finally(() => setLoading(false));
-  };
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((d: EnrollmentData) => {
+        setData(d);
+        setFailed(false);
+        return d;
+      })
+      .catch(() => {
+        setFailed(true);
+        return null;
+      });
 
-  useEffect(() => { fetchData(); }, []);
+  useEffect(() => {
+    fetchData();
+  }, []);
 
   const handleConfirm = async (action: "CONFIRMED" | "WAIVED") => {
     const label = action === "CONFIRMED" ? "ยืนยันสิทธิ์" : "สละสิทธิ์";
     const result = await Swal.fire({
       title: `${label}?`,
       text: action === "WAIVED" ? "เมื่อสละสิทธิ์แล้วจะไม่สามารถเปลี่ยนแปลงได้" : "ยืนยันการรับสิทธิ์เข้าเป็นนักเรียน",
-      icon: "question",
+      icon: action === "WAIVED" ? "warning" : "question",
       showCancelButton: true,
-      confirmButtonColor: action === "CONFIRMED" ? "var(--primary)" : "var(--danger)",
+      reverseButtons: action === "WAIVED",
+      confirmButtonColor: action === "CONFIRMED" ? "#017a38" : "#d8441a",
       cancelButtonText: "ยกเลิก",
       confirmButtonText: label,
     });
-    if (result.isConfirmed) {
-      const res = await fetch("/api/student/enrollment", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirmationStatus: action }),
-      });
-      if (res.ok) { toast.success(`${label}สำเร็จ`); fetchData(); }
-      else {
-        const err = await res.json().catch(() => null);
-        toast.error(err?.error || "ดำเนินการไม่สำเร็จ");
-      }
+    if (!result.isConfirmed) return;
+    setBusy(true);
+    const res = await fetch("/api/student/enrollment", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ confirmationStatus: action }),
+    });
+    setBusy(false);
+    if (res.ok) {
+      toast.success(`${label}แล้ว`);
+      fetchData();
+    } else {
+      const err = await res.json().catch(() => null);
+      toast.error(err?.error || "ดำเนินการไม่สำเร็จ");
     }
   };
 
-  const handleUpload = async (type: string, file: File) => {
-    setUploading((p) => ({ ...p, [type]: true }));
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("type", type);
-      const res = await fetch("/api/student/documents/upload", { method: "POST", body: formData });
-      if (res.ok) {
-        toast.success("อัปโหลดสำเร็จ");
-        fetchData();
-
-        // If in REVISION status, check if all revision docs are now uploaded
-        if (data?.documentReviewStatus === "REVISION" && data.revisionDocTypes.length > 0) {
-          const uploadedAfter = [...(data.documents.map((d) => d.type) || []), type];
-          const allDone = data.revisionDocTypes.every((t) => uploadedAfter.includes(t));
-          if (allDone) {
-            const resetRes = await fetch("/api/student/enrollment/revision-check", { method: "POST" });
-            if (resetRes.ok) {
-              toast.success("ส่งเอกสารแก้ไขครบแล้ว รอเจ้าหน้าที่ตรวจสอบอีกครั้ง");
-              fetchData();
-            }
-          }
-        }
-      } else {
-        const err = await res.json();
-        toast.error(err.error || "อัปโหลดไม่สำเร็จ");
-      }
-    } catch { toast.error("อัปโหลดไม่สำเร็จ"); }
-    finally { setUploading((p) => ({ ...p, [type]: false })); }
-  };
-
-  const handleDelete = async (type: string) => {
-    const res = await fetch("/api/student/documents/delete", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type }),
-    });
+  // When staff asked for changes and every file they named is back, send it for review again
+  const afterChange = async (what: "upload" | "delete") => {
+    const fresh = await fetchData();
+    if (what !== "upload" || fresh?.documentReviewStatus !== "REVISION" || !fresh.revisionDocTypes.length) return;
+    const have = fresh.documents.map((d) => d.type);
+    if (!fresh.revisionDocTypes.every((t) => have.includes(t))) return;
+    const res = await fetch("/api/student/enrollment/revision-check", { method: "POST" });
     if (res.ok) {
-      toast.success("ลบเอกสารสำเร็จ");
+      toast.success("ส่งเอกสารแก้ไขครบแล้ว รอเจ้าหน้าที่ตรวจสอบอีกครั้ง");
       fetchData();
-    } else { toast.error("ลบไม่สำเร็จ"); }
+    }
   };
 
-  if (loading) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" /></div>;
-  if (!data || !data.allowed) return (
-    <div className="text-center py-12">
-      <Trophy className="w-12 h-12 text-[var(--text-secondary)] mx-auto mb-3" />
-      <p className="text-[var(--text-secondary)]">ยังไม่สามารถเข้าถึงหน้านี้ได้</p>
-      <p className="text-xs text-[var(--text-secondary)] mt-1">เฉพาะผู้ผ่านการคัดเลือกเท่านั้น</p>
-    </div>
-  );
-
-  const docsToShow = data.confirmationStatus === "WAIVED"
-    ? { ENROLLMENT_CONFIRM: enrollDocLabels.ENROLLMENT_CONFIRM }
-    : enrollDocLabels;
-
-  const formatDate = (iso: string) =>
-    new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
-
-  const canConfirm = data.periodStatus === "open" && data.confirmationStatus === "PENDING" && data.canConfirmReserve;
-
-  return (
-    <div className="space-y-6">
-      <h1 className="text-xl font-semibold text-[var(--text-primary)]">รายงานตัวและมอบตัว</h1>
-
-      {/* Period Info Banners */}
-      {data.periodStatus === "not_set" && (
-        <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl">
-          <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />
-          <div>
-            <p className="text-sm font-medium text-amber-800">ยังไม่ได้กำหนดช่วงเวลายืนยันสิทธิ์</p>
-            <p className="text-xs text-amber-600 mt-0.5">กรุณารอประกาศจากทางโครงการ</p>
+  if (!data) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <PageHeading title="รายงานตัวและมอบตัว" />
+        {failed ? (
+          <LoadError what="ข้อมูลการรายงานตัว" onRetry={fetchData} />
+        ) : (
+          <div aria-busy="true" aria-label="กำลังโหลด" className="space-y-6">
+            <div className="h-32 animate-pulse rounded-[1.75rem] bg-stone-200/70" />
+            <div className="h-72 animate-pulse rounded-[1.75rem] bg-stone-200/70" />
           </div>
-        </div>
-      )}
-      {data.periodStatus === "before" && (
-        <div className="flex items-center gap-3 px-4 py-3 bg-blue-50 border border-blue-200 rounded-xl">
-          <CalendarClock className="w-5 h-5 text-blue-500 shrink-0" />
-          <div>
-            <p className="text-sm font-medium text-blue-800">ยังไม่ถึงช่วงเวลายืนยันสิทธิ์</p>
-            <p className="text-xs text-blue-600 mt-0.5">
-              {data.result === "PASSED_PRIMARY" && data.enrollmentStart
-                ? `เปิดให้ยืนยันสิทธิ์ตั้งแต่ ${formatDate(data.enrollmentStart)}`
-                : data.reserveQueueMessage || "กรุณารอประกาศจากทางโครงการ"
-              }
-            </p>
-          </div>
-        </div>
-      )}
-      {data.periodStatus === "open" && (
-        <div className="flex items-center gap-3 px-4 py-3 bg-green-50 border border-green-200 rounded-xl">
-          <Clock className="w-5 h-5 text-green-500 shrink-0" />
-          <div>
-            <p className="text-sm font-medium text-green-800">อยู่ในช่วงเวลายืนยันสิทธิ์</p>
-            <p className="text-xs text-green-600 mt-0.5">
-              {data.result === "PASSED_PRIMARY"
-                ? `สิ้นสุดวันที่ ${formatDate(data.enrollmentPrimaryEnd!)}`
-                : data.reserveRound
-                  ? `รอบเรียกที่ ${data.reserveRound.roundNo} (ลำดับ ${data.reserveRound.rankFrom}-${data.reserveRound.rankTo}) ยืนยันภายใน ${formatDate(data.reserveRound.deadline)}`
-                  : data.reserveQueueMessage || "เปิดให้ยืนยันสิทธิ์แล้ว"
-              }
-            </p>
-          </div>
-        </div>
-      )}
-      {data.periodStatus === "closed" && data.confirmationStatus === "PENDING" && (
-        <div className="flex items-center gap-3 px-4 py-3 bg-red-50 border border-red-200 rounded-xl">
-          <Ban className="w-5 h-5 text-red-500 shrink-0" />
-          <div>
-            <p className="text-sm font-medium text-red-800">หมดเวลายืนยันสิทธิ์แล้ว</p>
-            <p className="text-xs text-red-600 mt-0.5">ไม่ได้ยืนยันสิทธิ์ภายในเวลาที่กำหนด ถูกสละสิทธิ์อัตโนมัติ</p>
-          </div>
-        </div>
-      )}
+        )}
+      </div>
+    );
+  }
 
-      {/* Result Card */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-[var(--text-secondary)]">ผลการสอบคัดเลือก</p>
-            <div className="flex items-center gap-3 mt-1">
-              <StatusBadge status={data.result} />
-              {data.rank && <span className="text-sm font-inter font-medium">ลำดับที่ {data.rank}</span>}
-            </div>
-          </div>
-          <div>
-            <p className="text-sm text-[var(--text-secondary)]">สถานะยืนยันสิทธิ์</p>
-            <div className="mt-1"><StatusBadge status={data.confirmationStatus} /></div>
-          </div>
+  if (!data.allowed) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <PageHeading title="รายงานตัวและมอบตัว" />
+        <div className={cn(panel, "flex flex-col items-center gap-3 px-6 py-16 text-center")}>
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-stone-100 text-stone-400">
+            <Trophy className="h-7 w-7" />
+          </span>
+          <p className="font-bold text-stone-900">หน้านี้เปิดเฉพาะผู้ผ่านการคัดเลือก</p>
+          <p className="text-stone-500">เมื่อประกาศผลสอบแล้ว ดูผลของคุณได้ที่หน้าติดตามสถานะ</p>
+          <Link href="/student/status" className={cn(quietButton, "mt-2")}>
+            ไปหน้าติดตามสถานะ
+          </Link>
         </div>
       </div>
+    );
+  }
 
-      {/* Confirmation Buttons */}
-      {canConfirm && (
-        <div className="flex gap-3">
-          <button onClick={() => handleConfirm("CONFIRMED")} className="flex-1 py-3 bg-[var(--primary)] text-white rounded-lg font-medium hover:bg-[var(--primary-hover)] transition-colors">
-            ยืนยันสิทธิ์
-          </button>
-          <button onClick={() => handleConfirm("WAIVED")} className="flex-1 py-3 bg-white text-[var(--danger)] border border-[var(--danger)] rounded-lg font-medium hover:bg-[var(--danger-light)] transition-colors">
-            สละสิทธิ์
-          </button>
-        </div>
+  const docs = data.confirmationStatus === "WAIVED" ? ENROLL_DOCS.slice(0, 1) : ENROLL_DOCS;
+  const uploaded = data.documents.filter((d) => docs.some((x) => x.type === d.type)).length;
+  const canConfirm = data.periodStatus === "open" && data.confirmationStatus === "PENDING" && data.canConfirmReserve;
+  const revision = data.documentReviewStatus === "REVISION" ? data.revisionDocTypes : [];
+  const confirmation = CONFIRMATION[data.confirmationStatus] ?? CONFIRMATION.PENDING;
+  const review = uploaded < docs.length
+    ? { tone: "neutral" as Tone, text: `ส่งแล้ว ${uploaded} จาก ${docs.length}` }
+    : REVIEW[data.documentReviewStatus] ?? REVIEW.PENDING;
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeading title="รายงานตัวและมอบตัว">ยืนยันสิทธิ์เข้าเป็นนักเรียน แล้วส่งเอกสารมอบตัวให้ครบ</PageHeading>
+
+      {/* When confirming is possible */}
+      {data.periodStatus === "not_set" && (
+        <Banner tone="warning" icon={<AlertTriangle className="h-5 w-5" />} title="ยังไม่ได้กำหนดช่วงเวลายืนยันสิทธิ์">
+          รอประกาศจากโครงการ
+        </Banner>
+      )}
+      {data.periodStatus === "before" && (
+        <Banner tone="info" icon={<CalendarClock className="h-5 w-5" />} title="ยังไม่ถึงช่วงเวลายืนยันสิทธิ์">
+          {data.result === "PASSED_PRIMARY" && data.enrollmentStart
+            ? `เปิดให้ยืนยันสิทธิ์ตั้งแต่ ${formatDate(data.enrollmentStart)}`
+            : data.reserveQueueMessage || "รอประกาศจากโครงการ"}
+        </Banner>
+      )}
+      {data.periodStatus === "open" && (
+        <Banner tone="success" icon={<Clock className="h-5 w-5" />} title="อยู่ในช่วงเวลายืนยันสิทธิ์">
+          {data.result === "PASSED_PRIMARY"
+            ? `สิ้นสุด ${formatDate(data.enrollmentPrimaryEnd!)}`
+            : data.reserveRound
+              ? `รอบเรียกที่ ${data.reserveRound.roundNo} (ลำดับ ${data.reserveRound.rankFrom}–${data.reserveRound.rankTo}) ยืนยันภายใน ${formatDate(data.reserveRound.deadline)}`
+              : data.reserveQueueMessage || "เปิดให้ยืนยันสิทธิ์แล้ว"}
+        </Banner>
+      )}
+      {data.periodStatus === "closed" && data.confirmationStatus === "PENDING" && (
+        <Banner tone="danger" icon={<Ban className="h-5 w-5" />} title="หมดเวลายืนยันสิทธิ์แล้ว">
+          ไม่ได้ยืนยันสิทธิ์ภายในเวลาที่กำหนด จึงถือว่าสละสิทธิ์
+        </Banner>
       )}
 
-      {data.confirmationStatus === "PENDING" && data.periodStatus !== "open" && data.periodStatus !== "closed" && data.canConfirmReserve && (
-        <div className="text-center py-4">
-          <p className="text-sm text-[var(--text-secondary)]">กรุณารอจนกว่าจะถึงช่วงเวลายืนยันสิทธิ์</p>
-        </div>
-      )}
+      {/* Result and decision */}
+      <section aria-labelledby="result-title" className={cn(panel, "p-5 sm:p-6")}>
+        <h2 id="result-title" className="sr-only">ผลการคัดเลือก</h2>
+        <dl className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <dt className="text-sm text-stone-500">ผลการสอบคัดเลือก</dt>
+            <dd className="mt-1 flex items-baseline gap-3">
+              <span className="text-2xl font-bold text-stone-900">{data.result === "PASSED_PRIMARY" ? "ตัวจริง" : "ตัวสำรอง"}</span>
+              {data.rank && <span className="text-stone-500 tabular-nums">ลำดับที่ {data.rank}</span>}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-sm text-stone-500">การยืนยันสิทธิ์</dt>
+            <dd className="mt-2">
+              <Chip tone={confirmation.tone}>{confirmation.text}</Chip>
+            </dd>
+          </div>
+        </dl>
 
-      {/* Document Upload */}
-      {data.confirmationStatus !== "PENDING" && (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-          <h2 className="text-base font-semibold text-[var(--text-primary)] mb-4">อัปโหลดเอกสาร</h2>
-
-          {/* Revision banner */}
-          {data.documentReviewStatus === "REVISION" && data.revisionDocTypes.length > 0 && (
-            <div className="mb-4 px-4 py-3 bg-orange-50 border border-orange-200 rounded-lg flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-orange-500 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-medium text-orange-800">เอกสารต้องแก้ไข</p>
-                <p className="text-xs text-orange-600 mt-0.5">กรุณาอัปโหลดเอกสารที่มีเครื่องหมายสีส้มใหม่อีกครั้ง</p>
-                {data.documentRemark && (
-                  <p className="text-xs text-orange-700 mt-1"><span className="font-medium">หมายเหตุ:</span> {data.documentRemark}</p>
-                )}
-              </div>
+        {canConfirm && (
+          <div className="mt-6 border-t border-stone-200 pt-6">
+            <p className="font-bold text-stone-900">ต้องการเข้าเป็นนักเรียนโครงการหรือไม่</p>
+            <p className="mt-1 text-sm text-stone-500">เมื่อยืนยันแล้ว ส่งเอกสารมอบตัวด้านล่างได้ทันที</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <button type="button" disabled={busy} onClick={() => handleConfirm("CONFIRMED")} className={primaryButton}>
+                <CheckCircle2 aria-hidden className="h-5 w-5" />
+                ยืนยันสิทธิ์
+              </button>
+              <button type="button" disabled={busy} onClick={() => handleConfirm("WAIVED")} className={cn(dangerButton, "bg-ci-orange-50 text-ci-orange-700 hover:bg-ci-orange-100")}>
+                <CircleSlash aria-hidden className="h-5 w-5" />
+                สละสิทธิ์
+              </button>
             </div>
+          </div>
+        )}
+        {data.confirmationStatus === "PENDING" && data.periodStatus === "before" && data.canConfirmReserve && (
+          <p className="mt-6 border-t border-stone-200 pt-6 text-stone-500">ปุ่มยืนยันสิทธิ์จะเปิดเมื่อถึงช่วงเวลาที่กำหนด</p>
+        )}
+      </section>
+
+      {/* Documents */}
+      {data.confirmationStatus !== "PENDING" && (
+        <section aria-labelledby="docs-title" className={cn(panel, "p-5 sm:p-6")}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="docs-title" className="text-xl font-bold text-stone-900">{data.confirmationStatus === "WAIVED" ? "เอกสารสละสิทธิ์" : "เอกสารมอบตัว"}</h2>
+            <Chip tone={review.tone}>{review.text}</Chip>
+          </div>
+
+          {revision.length > 0 && (
+            <Banner className="mt-5" tone="warning" icon={<AlertTriangle className="h-5 w-5" />} title="มีเอกสารต้องส่งใหม่">
+              อัปโหลดไฟล์ที่มีป้าย &quot;ต้องแก้ไข&quot; อีกครั้ง
+              {data.documentRemark && <span className="mt-2 block whitespace-pre-line">หมายเหตุจากเจ้าหน้าที่: {data.documentRemark}</span>}
+            </Banner>
           )}
 
-          <div className="space-y-4">
-            {Object.entries(docsToShow).map(([type, label]) => {
-              const existing = data.documents.find((d) => d.type === type);
-              const isUploading = uploading[type];
-              const needsRevision = data.documentReviewStatus === "REVISION" && data.revisionDocTypes.includes(type);
-
-              return (
-                <div key={type} className={`border rounded-lg p-4 ${needsRevision ? "border-orange-300 bg-orange-50/50" : "border-[var(--border)]"}`}>
-                  <div className="flex items-center gap-2 mb-2">
-                    <p className="text-sm font-medium text-[var(--text-primary)]">{label}</p>
-                    {needsRevision && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-orange-100 text-orange-700 rounded-full text-xs font-medium">
-                        <AlertTriangle className="w-3 h-3" />ต้องแก้ไข
-                      </span>
-                    )}
-                  </div>
-
-                  {existing && !needsRevision ? (
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle className="w-4 h-4 text-[var(--primary)]" />
-                        <span className="text-xs text-[var(--primary)]">อัปโหลดแล้ว</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <a href={getFileUrl(existing.fileUrl)} target="_blank" rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 text-[var(--text-secondary)] rounded-lg text-xs font-medium hover:bg-gray-200 transition-colors">
-                          <Eye className="w-3.5 h-3.5" />ดูเอกสาร
-                        </a>
-                        <button onClick={() => handleDelete(type)}
-                          className="inline-flex items-center gap-1.5 px-2 py-1.5 bg-red-50 text-[var(--danger)] rounded-lg text-xs font-medium hover:bg-red-100 transition-colors cursor-pointer">
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  ) : existing && needsRevision ? (
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <AlertTriangle className="w-4 h-4 text-orange-500" />
-                          <span className="text-xs text-orange-600">กรุณาอัปโหลดใหม่</span>
-                        </div>
-                        <a href={getFileUrl(existing.fileUrl)} target="_blank" rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 text-[var(--text-secondary)] rounded-lg text-xs font-medium hover:bg-gray-200 transition-colors">
-                          <Eye className="w-3.5 h-3.5" />ดูเอกสารเดิม
-                        </a>
-                      </div>
-                      <label className={`flex flex-col items-center gap-2 py-4 border-2 border-dashed border-orange-300 rounded-lg cursor-pointer hover:border-orange-400 hover:bg-orange-50 transition-colors ${isUploading ? "pointer-events-none opacity-60" : ""}`}>
-                        {isUploading ? <Loader2 className="w-6 h-6 text-orange-500 animate-spin" /> : <Upload className="w-6 h-6 text-orange-400" />}
-                        <span className="text-sm text-orange-600">{isUploading ? "กำลังอัปโหลด..." : "คลิกเพื่ออัปโหลดไฟล์ใหม่"}</span>
-                        <span className="text-xs text-orange-400">รองรับ PDF, JPG, PNG</span>
-                        <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" disabled={isUploading}
-                          onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUpload(type, f); e.target.value = ""; }} />
-                      </label>
-                    </div>
-                  ) : (
-                    <label className={`flex flex-col items-center gap-2 py-6 border-2 border-dashed border-gray-200 rounded-lg cursor-pointer hover:border-[var(--primary)] hover:bg-[var(--primary-light)]/30 transition-colors ${isUploading ? "pointer-events-none opacity-60" : ""}`}>
-                      {isUploading ? <Loader2 className="w-8 h-8 text-[var(--primary)] animate-spin" /> : <Upload className="w-8 h-8 text-gray-400" />}
-                      <span className="text-sm text-[var(--text-secondary)]">{isUploading ? "กำลังอัปโหลด..." : "คลิกเพื่อเลือกไฟล์"}</span>
-                      <span className="text-xs text-gray-400">รองรับ PDF, JPG, PNG</span>
-                      <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" disabled={isUploading}
-                        onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUpload(type, f); e.target.value = ""; }} />
-                    </label>
-                  )}
-                </div>
-              );
-            })}
+          <div className="mt-5 space-y-4">
+            {docs.map((d) => (
+              <FileSlot
+                key={d.type}
+                type={d.type}
+                label={d.label}
+                hint={d.hint}
+                doc={data.documents.find((x) => x.type === d.type)}
+                needsRevision={revision.includes(d.type)}
+                locked={data.documentReviewStatus === "APPROVED"}
+                onChanged={afterChange}
+              />
+            ))}
           </div>
-
-          {/* Document review status */}
-          <div className="mt-4 flex items-center gap-2">
-            <span className="text-sm text-[var(--text-secondary)]">สถานะตรวจเอกสาร:</span>
-            {(() => {
-              const requiredCount = data.confirmationStatus === "WAIVED" ? 1 : Object.keys(docsToShow).length;
-              const uploadedCount = data.documents.filter((d) => Object.keys(docsToShow).includes(d.type)).length;
-              if (uploadedCount < requiredCount) {
-                return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">รอยื่นเอกสาร ({uploadedCount}/{requiredCount})</span>;
-              }
-              return <StatusBadge status={data.documentReviewStatus} />;
-            })()}
-          </div>
-        </div>
+        </section>
       )}
     </div>
   );

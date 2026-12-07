@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
-import { supabaseAdmin } from "@/lib/supabase";
+import { removeFile } from "@/lib/storage";
 
 export async function POST(req: NextRequest) {
   const session = await auth();
@@ -20,16 +20,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "ไม่พบเอกสาร" }, { status: 404 });
   }
 
-  // Delete from Supabase Storage
-  if (doc.fileUrl) {
-    const pathToDelete = doc.fileUrl.startsWith("http") ? null : doc.fileUrl;
-    if (pathToDelete) {
-      const { error } = await supabaseAdmin.storage.from("admission").remove([pathToDelete]);
-      if (error) {
-        console.error("Supabase storage delete error:", error, "path:", pathToDelete);
-      }
-    }
-  }
+  await removeFile(doc.fileUrl);
 
   await prisma.document.delete({ where: { id: doc.id } });
 

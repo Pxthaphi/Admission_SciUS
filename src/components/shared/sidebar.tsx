@@ -1,15 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard, Users, FileCheck, ShieldCheck,
   DoorOpen, Trophy, GraduationCap, LogOut, Menu, X, ScrollText,
 } from "lucide-react";
-import Image from "next/image";
-import { useState } from "react";
-import { cn } from "@/lib/utils";
 
 const menuItems = [
   { href: "/admin/dashboard", label: "แดชบอร์ด", icon: LayoutDashboard },
@@ -22,85 +21,110 @@ const menuItems = [
   { href: "/admin/audit-logs", label: "ประวัติการใช้งาน", icon: ScrollText, superAdminOnly: true },
 ];
 
-export function AdminSidebar() {
+const roleLabel: Record<string, string> = { SUPER_ADMIN: "Super Admin", ADMIN: "Admin", VIEWER: "Viewer" };
+
+function Brand() {
+  return (
+    <Link href="/admin/dashboard" className="flex items-center gap-3 rounded-full">
+      <Image src="/SCiUS_Logo.webp" alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-bold text-stone-900">โครงการ วมว.</span>
+        <span className="block truncate text-xs text-stone-500">ระบบจัดการรับสมัคร</span>
+      </span>
+    </Link>
+  );
+}
+
+function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const { data: session } = useSession();
-  const isSuperAdmin = (session?.user as any)?.adminRole === "SUPER_ADMIN";
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const user = session?.user as { name?: string; adminRole?: string } | undefined;
+  const isSuperAdmin = user?.adminRole === "SUPER_ADMIN";
+  const items = menuItems.filter((item) => !item.superAdminOnly || isSuperAdmin);
 
-  const SidebarContent = () => (
+  return (
     <>
-      <div className="p-4 border-b border-[var(--border)]">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 overflow-hidden">
-            <Image src="/SCiUS_Logo.webp" alt="SCiUS Logo" width={36} height={36} className="object-contain" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-[var(--text-primary)] truncate">วมว. - ม.ทักษิณ</h2>
-            <p className="text-xs text-[var(--text-secondary)]">ระบบจัดการรับสมัคร</p>
-          </div>
-        </div>
+      <div className="p-4">
+        <Brand />
       </div>
 
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        {menuItems.filter((item) => !(item as any).superAdminOnly || isSuperAdmin).map((item) => {
-          const isActive = pathname === item.href;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setMobileOpen(false)}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors duration-150",
-                isActive
-                  ? "bg-[var(--primary)]/10 text-[var(--primary)] font-medium"
-                  : "text-[var(--text-secondary)] hover:bg-gray-100 hover:text-[var(--text-primary)]"
-              )}
-            >
-              <item.icon className="w-5 h-5 shrink-0" />
-              <span className="truncate">{item.label}</span>
-            </Link>
-          );
-        })}
+      <nav aria-label="เมนูผู้ดูแลระบบ" className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
+        {items.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            aria-current={pathname === item.href ? "page" : undefined}
+            className="side-link"
+          >
+            <item.icon aria-hidden />
+            <span className="truncate">{item.label}</span>
+          </Link>
+        ))}
       </nav>
 
-      <div className="p-3 border-t border-[var(--border)]">
-        <button
-          onClick={() => signOut({ callbackUrl: "/login" })}
-          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-[var(--text-secondary)] hover:bg-gray-100 hover:text-[var(--danger)] transition-colors w-full"
+      <div className="m-3 flex items-center gap-3 rounded-2xl bg-stone-100 p-2 pl-3">
+        <span
+          aria-hidden
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ci-green-700 text-sm font-bold text-white"
         >
-          <LogOut className="w-5 h-5" />
-          <span>ออกจากระบบ</span>
+          {(user?.name || "A").trim().charAt(0)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-bold text-stone-900">{user?.name || "ผู้ดูแลระบบ"}</span>
+          <span className="block truncate text-xs text-stone-500">{roleLabel[user?.adminRole ?? ""] ?? "Admin"}</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => signOut({ callbackUrl: "/login?staff" })}
+          aria-label="ออกจากระบบ"
+          title="ออกจากระบบ"
+          className="icon-btn icon-btn-danger hover:bg-white"
+        >
+          <LogOut />
         </button>
       </div>
     </>
   );
+}
+
+export function AdminSidebar() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobileOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
 
   return (
     <>
-      {/* Mobile toggle */}
-      <button
-        onClick={() => setMobileOpen(true)}
-        className="lg:hidden fixed top-4 left-4 z-50 p-2 bg-white rounded-lg shadow-md border border-gray-100"
-      >
-        <Menu className="w-5 h-5" />
-      </button>
+      {/* Phones / tablets: top bar + drawer */}
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-stone-200/70 bg-stone-100/80 px-4 py-3 backdrop-blur-md lg:hidden">
+        <Brand />
+        <button type="button" onClick={() => setMobileOpen(true)} aria-label="เปิดเมนู" className="btn btn-sm !px-3">
+          <Menu />
+        </button>
+      </header>
 
-      {/* Mobile overlay */}
       {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-40 bg-black/30" onClick={() => setMobileOpen(false)}>
-          <div className="w-64 h-full bg-white flex flex-col" onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setMobileOpen(false)} className="absolute top-4 right-4">
-              <X className="w-5 h-5" />
+        <div className="modal-backdrop !items-stretch !justify-start !p-3 lg:hidden" onClick={() => setMobileOpen(false)}>
+          <aside
+            className="panel modal relative !max-h-none w-72 !rounded-3xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button type="button" onClick={() => setMobileOpen(false)} aria-label="ปิดเมนู" className="icon-btn absolute right-3 top-4">
+              <X />
             </button>
-            <SidebarContent />
-          </div>
+            <SidebarBody onNavigate={() => setMobileOpen(false)} />
+          </aside>
         </div>
       )}
 
-      {/* Desktop sidebar */}
-      <aside className="hidden lg:flex w-60 h-screen bg-white border-r border-[var(--border)] flex-col fixed left-0 top-0">
-        <SidebarContent />
+      {/* Desktop: floating panel */}
+      <aside className="panel fixed bottom-4 left-4 top-4 hidden w-64 flex-col !rounded-3xl lg:flex">
+        <SidebarBody />
       </aside>
     </>
   );

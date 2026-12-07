@@ -9,20 +9,22 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { useState } from "react";
-import { Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight, Inbox } from "lucide-react";
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
   searchPlaceholder?: string;
   searchKey?: string;
+  /** Extra controls shown to the right of the search box. */
+  toolbar?: React.ReactNode;
 }
 
 export function DataTable<TData, TValue>({
   columns,
   data,
   searchPlaceholder = "ค้นหา...",
-  searchKey,
+  toolbar,
 }: DataTableProps<TData, TValue>) {
   const [globalFilter, setGlobalFilter] = useState("");
 
@@ -37,83 +39,87 @@ export function DataTable<TData, TValue>({
     initialState: { pagination: { pageSize: 20 } },
   });
 
+  const rows = table.getRowModel().rows;
+  const filtered = table.getFilteredRowModel().rows.length;
+  const { pageIndex, pageSize } = table.getState().pagination;
+  const from = filtered === 0 ? 0 : pageIndex * pageSize + 1;
+  const to = Math.min(filtered, (pageIndex + 1) * pageSize);
+
   return (
-    <div className="space-y-4">
-      {/* Search */}
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-secondary)]" />
-        <input
-          type="text"
-          placeholder={searchPlaceholder}
-          value={globalFilter}
-          onChange={(e) => setGlobalFilter(e.target.value)}
-          className="w-full pl-9 pr-4 py-2 rounded-lg border border-[var(--border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent"
-        />
+    <div className="panel overflow-hidden">
+      <div className="flex flex-col gap-3 border-b border-stone-100 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+        <div className="field-wrap w-full sm:max-w-xs">
+          <Search className="field-icon" aria-hidden />
+          <input
+            type="search"
+            placeholder={searchPlaceholder}
+            aria-label={searchPlaceholder}
+            value={globalFilter}
+            onChange={(e) => setGlobalFilter(e.target.value)}
+            className="field field-sm"
+          />
+        </div>
+        <div className="flex items-center gap-3">
+          {toolbar}
+          <span className="whitespace-nowrap text-sm text-stone-400">ทั้งหมด {filtered.toLocaleString("th-TH")} รายการ</span>
+        </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <tr key={headerGroup.id} className="border-b border-[var(--border)]">
-                  {headerGroup.headers.map((header) => (
-                    <th key={header.id} className="px-4 py-3 text-left font-medium text-[var(--text-secondary)] text-xs uppercase tracking-wider">
-                      {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                    </th>
+      <div className="overflow-x-auto">
+        <table className="tbl">
+          <thead>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <tr key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <th key={header.id}>
+                    {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                  </th>
+                ))}
+              </tr>
+            ))}
+          </thead>
+          <tbody>
+            {rows.length ? (
+              rows.map((row) => (
+                <tr key={row.id}>
+                  {row.getVisibleCells().map((cell) => (
+                    <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
                   ))}
                 </tr>
-              ))}
-            </thead>
-            <tbody>
-              {table.getRowModel().rows.length ? (
-                table.getRowModel().rows.map((row) => (
-                  <tr key={row.id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
-                    {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="px-4 py-3 text-[var(--text-primary)]">
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={columns.length} className="px-4 py-8 text-center text-[var(--text-secondary)]">
-                    ไม่พบข้อมูล
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={columns.length} className="!py-16 text-center">
+                  <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-stone-100 text-stone-400">
+                    <Inbox className="h-5 w-5" aria-hidden />
+                  </span>
+                  <span className="font-bold text-stone-700">ไม่พบข้อมูล</span>
+                  {globalFilter && <span className="block text-sm text-stone-400">ลองค้นหาด้วยคำอื่น</span>}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
 
-        {/* Pagination */}
-        <div className="flex items-center justify-between px-4 py-3 border-t border-gray-50">
-          <p className="text-xs text-[var(--text-secondary)]">
-            แสดง {table.getRowModel().rows.length} จาก {table.getFilteredRowModel().rows.length} รายการ
+      {table.getPageCount() > 1 && (
+        <div className="flex items-center justify-between gap-3 border-t border-stone-100 px-4 py-3">
+          <p className="text-sm text-stone-500">
+            {from}–{to} จาก {filtered.toLocaleString("th-TH")}
           </p>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => table.previousPage()}
-              disabled={!table.getCanPreviousPage()}
-              className="p-1.5 rounded-lg border border-[var(--border)] disabled:opacity-30 hover:bg-gray-50 transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()} aria-label="หน้าก่อนหน้า" className="icon-btn">
+              <ChevronLeft />
             </button>
-            <span className="text-xs text-[var(--text-secondary)] font-inter">
-              {table.getState().pagination.pageIndex + 1} / {table.getPageCount()}
+            <span className="min-w-16 text-center text-sm tabular-nums text-stone-600">
+              {pageIndex + 1} / {table.getPageCount()}
             </span>
-            <button
-              onClick={() => table.nextPage()}
-              disabled={!table.getCanNextPage()}
-              className="p-1.5 rounded-lg border border-[var(--border)] disabled:opacity-30 hover:bg-gray-50 transition-colors"
-            >
-              <ChevronRight className="w-4 h-4" />
+            <button type="button" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()} aria-label="หน้าถัดไป" className="icon-btn">
+              <ChevronRight />
             </button>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
