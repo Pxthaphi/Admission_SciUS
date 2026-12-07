@@ -1,0 +1,173 @@
+# คู่มือติดตั้งบนเซิร์ฟเวอร์
+
+เอกสารนี้สำหรับผู้ดูแลเซิร์ฟเวอร์ หรือ AI ที่ช่วยติดตั้ง ทำตามทีละขั้นได้เลย
+ก่อนเริ่ม ตรวจ [สิ่งที่เซิร์ฟเวอร์ต้องมี](README.md#สิ่งที่เซิร์ฟเวอร์ต้องมี) ให้ผ่านก่อน (RAM อย่างน้อย 4 GB)
+
+## ภาพรวม
+
+`docker compose up` ครั้งเดียวจะเริ่มทุกอย่างตามลำดับนี้
+
+1. **db**: PostgreSQL ของ Supabase สร้าง role และ schema ภายในของ Supabase ตอนเปิดครั้งแรก
+2. **Supabase**: `api-gw` (ประตูเข้า API และ Studio), `rest`, `auth`, `realtime`, `storage`, `imgproxy`, `meta`, `studio`
+3. **migrate**: รันแล้วจบ ทำงานทุกครั้งที่ deploy
+   - สร้างหรืออัปเดตตารางของเว็บ (`prisma migrate deploy`)
+   - สร้างบัญชีผู้ดูแลคนแรกจาก `ADMIN_USERNAME` / `ADMIN_PASSWORD` (เฉพาะครั้งแรก ไม่แก้บัญชีที่มีอยู่)
+   - เปิด Row Level Security ทุกตาราง และเพิ่มตารางเข้า Realtime
+   - สร้าง bucket `admission` แบบ private แล้วทดสอบอัปโหลด แทนที่ อ่าน และลบไฟล์จริง 1 รอบ
+4. **app**: เว็บ เริ่มเมื่อ `migrate` ผ่านแล้วเท่านั้น
+
+ข้อมูลถาวรเก็บใน Docker volume ชื่อ `db-data` (ฐานข้อมูล) และ `storage-data` (ไฟล์ที่อัปโหลด)
+
+## วิธีที่ 1: Docker Compose บนเซิร์ฟเวอร์
+
+```bash
+git clone <ลิงก์ repo> admission-web
+cd admission-web
+sh scripts/generate-env.sh
+docker compose up -d --build
+```
+
+`generate-env.sh` จะถาม 2 อย่าง
+
+- **ที่อยู่เว็บ** (`APP_URL`) เช่น `https://admission.example.ac.th` หรือ `http://<IP เซิร์ฟเวอร์>:3000`
+- **ที่อยู่ Supabase** (`SUPABASE_PUBLIC_URL`) เช่น `https://supabase.example.ac.th` หรือ `http://<IP เซิร์ฟเวอร์>:8000`
+
+ส่งค่าผ่านตัวแปรแทนการตอบคำถามก็ได้
+
+```bash
+APP_URL=https://admission.example.ac.th SUPABASE_PUBLIC_URL=https://supabase.example.ac.th sh scripts/generate-env.sh
+```
+
+ตรวจว่าติดตั้งสำเร็จ
+
+```bash
+docker compose ps                 # ทุกตัวควรเป็น running/healthy ส่วน migrate เป็น exited (0)
+docker compose logs migrate       # ควรจบด้วย "setup: storage upload, replace, read and delete all work" และ "setup: done"
+```
+
+## วิธีที่ 2: Dokploy
+
+1. สร้างค่าตั้งต้นก่อน บนเครื่องไหนก็ได้ที่มี `sh` และ `openssl` (เซิร์ฟเวอร์ Dokploy, macOS, Linux หรือ Git Bash บน Windows)
+
+   ```bash
+   APP_URL=https://admission.example.ac.th SUPABASE_PUBLIC_URL=https://supabase.example.ac.th \
+     sh scripts/generate-env.sh --print
+   ```
+
+   คัดลอกผลลัพธ์ทั้งหมดเก็บไว้ในที่ปลอดภัย
+2. ใน Dokploy: **Create Project** แล้ว **Create Service → Compose**
+3. แท็บ **General**: Provider เป็น GitHub หรือ Git ใส่ลิงก์ repo และ branch, Compose Path เป็น `./docker-compose.yml`
+4. แท็บ **Environment**: วางค่าจากข้อ 1 แล้วกด Save
+5. แท็บ **Domains** (ถ้าใช้โดเมน)
+   - โดเมนเว็บ: Service `app`, Port `3000`
+   - โดเมน Supabase: Service `api-gw`, Port `8000`
+   - โดเมนต้องตรงกับ `APP_URL` และ `SUPABASE_PUBLIC_URL` ที่ใส่ไว้
+   - ถ้าพอร์ต 3000 หรือ 8000 บนเครื่องถูกใช้อยู่ ให้เปลี่ยน `APP_PORT` / `SUPABASE_PORT` ใน Environment เป็นพอร์ตที่ว่าง
+6. กด **Deploy** แล้วดูแท็บ **Logs** ของ service `migrate` ว่าจบด้วย `setup: done`
+
+## โดเมนและ HTTPS
+
+ถ้าไม่ได้ใช้ Dokploy ให้ตั้ง reverse proxy (Nginx, Caddy, Traefik) ชี้
+
+- โดเมนเว็บ → `127.0.0.1:3000`
+- โดเมน Supabase → `127.0.0.1:8000` (ต้องส่งต่อ WebSocket ด้วย เพื่อให้ Realtime ใช้ได้)
+
+ตัวอย่าง Caddy
+
+```
+admission.example.ac.th {
+  reverse_proxy 127.0.0.1:3000
+}
+supabase.example.ac.th {
+  reverse_proxy 127.0.0.1:8000
+}
+```
+
+เปลี่ยนที่อยู่ภายหลัง: แก้ `APP_URL` / `SUPABASE_PUBLIC_URL` ใน `.env` แล้วรัน `docker compose up -d --build` (ต้อง build ใหม่ เพราะที่อยู่ Supabase ถูกฝังในโค้ดฝั่งเบราว์เซอร์)
+
+## Supabase Studio (หน้าจัดการข้อมูล)
+
+เปิด `SUPABASE_PUBLIC_URL` ในเบราว์เซอร์ เข้าด้วย `DASHBOARD_USERNAME` / `DASHBOARD_PASSWORD` จาก `.env`
+ดูและแก้ข้อมูลในตาราง, ดูไฟล์ใน Storage (bucket `admission`), รัน SQL ได้ตามปกติ
+
+## ความปลอดภัยที่ตั้งไว้ให้แล้ว
+
+- **Row Level Security เปิดทุกตารางใน `public`** คนที่มีแค่ anon key (ซึ่งเปิดเผยได้) อ่านหรือเขียนตารางผ่าน REST API ไม่ได้
+  ตัวเว็บเชื่อมฐานข้อมูลโดยตรงในฐานะเจ้าของตาราง จึงไม่ได้รับผลกระทบ
+- **Bucket `admission` เป็น private** ไฟล์เปิดได้ผ่านเว็บที่ `/api/files/...` เท่านั้น
+  นักเรียนเปิดได้เฉพาะไฟล์ของตัวเอง เจ้าหน้าที่เปิดได้ทั้งหมด
+- **ไม่มีรหัสผ่านตายตัวในโค้ด** ทุกรหัสสุ่มใหม่ตอนรัน `generate-env.sh`
+- **พอร์ตที่เปิดออกนอกเครื่อง** มีแค่เว็บ (3000) กับ gateway ของ Supabase (8000) ฐานข้อมูลไม่เปิดออกนอก
+
+## Realtime
+
+ตารางของเว็บ (ยกเว้น `Admin`) อยู่ใน publication `supabase_realtime` แล้ว การเพิ่ม แก้ไข ลบ จะถูกส่งออกทาง Realtime
+
+- โค้ดฝั่งเซิร์ฟเวอร์ที่ใช้ service role key รับได้ทันที
+- ถ้าจะให้เบราว์เซอร์ฟังด้วย anon key ต้องเพิ่ม policy ให้อ่านตารางนั้นได้ก่อน เพราะ RLS เปิดอยู่ ตัวอย่าง (รันใน Studio → SQL Editor):
+
+  ```sql
+  create policy "realtime read" on public."SystemSetting" for select to anon using (true);
+  ```
+
+  เพิ่มเฉพาะตารางที่ไม่มีข้อมูลส่วนตัวเท่านั้น
+
+## อัปเดตเวอร์ชัน
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+`migrate` จะรัน migration ใหม่ให้เองก่อนเว็บเริ่ม ข้อมูลเดิมยังอยู่
+ใน Dokploy แค่กด Deploy ใหม่ (หรือเปิด Auto Deploy)
+
+## สำรองและกู้คืนข้อมูล
+
+วิธีนี้หยุดระบบราว 1 นาทีแล้วคัดลอก volume ทั้งก้อน ได้ข้อมูลที่ตรงกันทั้งฐานข้อมูลและไฟล์ ควรตั้ง cron ช่วงกลางคืนทุกวัน และคัดลอกโฟลเดอร์ `backup/` ไปเก็บนอกเครื่องด้วย
+รันในโฟลเดอร์โปรเจกต์ (ที่มี `docker-compose.yml`)
+
+```bash
+mkdir -p backup && D=$(date +%F)
+docker compose stop
+docker run --rm --volumes-from "$(docker compose ps -aq db)" -v "$PWD/backup":/out alpine \
+  tar czf /out/db-$D.tar.gz -C / var/lib/postgresql/data etc/postgresql-custom
+docker run --rm --volumes-from "$(docker compose ps -aq storage)" -v "$PWD/backup":/out alpine \
+  tar czf /out/storage-$D.tar.gz -C / var/lib/storage
+docker compose start
+cp .env backup/env-$D
+```
+
+กู้คืน (แทนที่ข้อมูลปัจจุบันทั้งหมดด้วยชุดที่สำรองไว้ ใช้ `.env` ชุดเดียวกับตอนสำรอง)
+
+```bash
+D=2026-01-31   # วันที่ของไฟล์ที่จะกู้
+docker compose stop
+docker run --rm --volumes-from "$(docker compose ps -aq db)" -v "$PWD/backup":/in alpine sh -c \
+  "find /var/lib/postgresql/data /etc/postgresql-custom -mindepth 1 -delete && tar xzf /in/db-$D.tar.gz -C /"
+docker run --rm --volumes-from "$(docker compose ps -aq storage)" -v "$PWD/backup":/in alpine sh -c \
+  "find /var/lib/storage -mindepth 1 -delete && tar xzf /in/storage-$D.tar.gz -C /"
+docker compose start
+```
+
+เก็บ `.env` ไว้คู่กับไฟล์สำรองเสมอ ถ้าไม่มี `.env` ชุดเดิม จะกู้คืนข้อมูลไม่ได้
+แนะนำให้ลองกู้คืนบนเครื่องทดสอบสักครั้ง ก่อนต้องใช้จริง
+
+## ข้อควรระวัง
+
+- **อย่ารัน `generate-env.sh` ใหม่บนเครื่องที่มีข้อมูลแล้ว** ฐานข้อมูลจำรหัสผ่านชุดแรกไว้ สคริปต์จะไม่ยอมเขียนทับ `.env` ที่มีอยู่ เว้นแต่สั่ง `--force`
+- **`POSTGRES_PASSWORD` ใช้ได้เฉพาะตัวอักษรและตัวเลข** เพราะถูกใส่ในลิงก์เชื่อมต่อฐานข้อมูล (สคริปต์สุ่มให้ถูกรูปแบบอยู่แล้ว)
+- **ล้างทุกอย่างเพื่อเริ่มใหม่** (ข้อมูลและไฟล์หายหมด): `docker compose down -v` แล้วลบ `.env`
+- ถ้าวันหนึ่งจะชี้เว็บไปที่ฐานข้อมูลเดิมที่มีตารางอยู่แล้ว (ไม่ได้สร้างจาก migration ชุดนี้) ให้รัน `bunx prisma migrate resolve --applied 0_init` กับฐานข้อมูลนั้นครั้งเดียวก่อน deploy
+
+## แก้ปัญหา
+
+| อาการ | สาเหตุที่พบบ่อย / วิธีแก้ |
+|---|---|
+| `required variable POSTGRES_PASSWORD is missing` | ยังไม่ได้สร้าง `.env` ให้รัน `sh scripts/generate-env.sh` (Dokploy: วางค่าในแท็บ Environment) |
+| build ค้างหรือ `Killed` ตอน `next build` | RAM ไม่พอ เพิ่ม swap หรือ RAM แล้ว deploy ใหม่ |
+| `app` ไม่เริ่ม, `migrate` เป็น exited (1) | ดู `docker compose logs migrate` บรรทัดสุดท้ายบอกขั้นที่ล้ม |
+| `migrate` ล้มที่ `ADMIN_PASSWORD must be at least 8 characters` | ตั้ง `ADMIN_PASSWORD` ให้ยาว 8 ตัวขึ้นไป |
+| `storage is not reachable` | ดู `docker compose logs storage api-gw` มักเป็นเพราะ storage ยังเริ่มไม่เสร็จหรือ `SERVICE_ROLE_KEY` ไม่ตรงกับ `JWT_SECRET` (อย่าแก้ค่าเหล่านี้ทีละตัว) |
+| เข้าเว็บได้แต่เข้าสู่ระบบแล้วเด้งกลับ | `APP_URL` ไม่ตรงกับที่อยู่ที่เปิดจริง แก้ใน `.env` แล้ว `docker compose up -d` |
+| พอร์ตชน (`port is already allocated`) | เปลี่ยน `APP_PORT` / `SUPABASE_PORT` ใน `.env` |

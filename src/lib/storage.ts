@@ -26,7 +26,8 @@ export async function putFile(filePath: string, data: ArrayBuffer, contentType: 
   }
   const { data: buckets } = await supabaseAdmin.storage.listBuckets();
   if (!buckets?.find((b) => b.name === BUCKET)) {
-    await supabaseAdmin.storage.createBucket(BUCKET, { public: true });
+    // Private: files are served only through /api/files, which checks who is asking.
+    await supabaseAdmin.storage.createBucket(BUCKET, { public: false });
   }
   const { error } = await supabaseAdmin.storage.from(BUCKET).upload(filePath, data, { contentType, upsert: true });
   return error ? error.message : null;

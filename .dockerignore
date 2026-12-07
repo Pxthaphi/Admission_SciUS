@@ -6,3 +6,6 @@ node_modules
 README.md
 *.md
 .DS_Store
+.local-db
+supabase
+coverage

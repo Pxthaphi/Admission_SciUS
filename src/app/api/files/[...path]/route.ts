@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase";
+import { prisma } from "@/lib/prisma";
 import { readFile } from "node:fs/promises";
 import nodePath from "node:path";
 
@@ -41,6 +42,27 @@ export async function GET(
 
   const { path } = await params;
   const filePath = path.join("/");
+  if (path.some((part) => part === ".." || part === "." || part === "")) {
+    return NextResponse.json({ error: "File not found" }, { status: 404 });
+  }
+
+  // Staff may open any file. A student may open only files recorded on their own documents.
+  const role = (session.user as { role?: string } | undefined)?.role;
+  if (role === "student") {
+    const studentId = Number(session.user?.id);
+    const owned = Number.isInteger(studentId)
+      ? await prisma.document.findFirst({
+          where: {
+            studentId,
+            OR: [{ fileUrl: filePath }, { fileUrl: `/api/files/${filePath}` }, { fileUrl: { endsWith: `/admission/${filePath}` } }],
+          },
+          select: { id: true },
+        })
+      : null;
+    if (!owned) return NextResponse.json({ error: "File not found" }, { status: 404 });
+  } else if (!role) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   const ext = filePath.split(".").pop()?.toLowerCase() || "";
   const headers = {
