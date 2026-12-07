@@ -1,5 +1,46 @@
 @import "tailwindcss";
 
+/* LINE Seed Sans TH: SIL Open Font License 1.1, (c) LY Corp. https://seed.line.me */
+@font-face {
+  font-family: "LINE Seed Sans TH";
+  src: url("/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_Th.woff2") format("woff2");
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "LINE Seed Sans TH";
+  src: url("/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_Rg.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "LINE Seed Sans TH";
+  src: url("/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_Bd.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "LINE Seed Sans TH";
+  src: url("/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_XBd.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "LINE Seed Sans TH";
+  src: url("/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_He.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @font-face {
   font-family: "DB O3";
   src: url("/fonts/DB-O3-Std/DB O3 Std v4.woff2") format("woff2"),
@@ -64,10 +105,12 @@
 }
 
 @theme {
-  --font-sans: "DB O3", sans-serif;
+  --font-sans: "LINE Seed Sans TH", "DB O3", sans-serif;
 }
 
 :root {
+  /* App-wide font. To go back to DB O3, swap the first family here and in @theme. */
+  --font-app: "LINE Seed Sans TH", "DB O3", sans-serif;
   --background: #FAFAFA;
   --surface: #FFFFFF;
   --border: #E5E7EB;
@@ -86,10 +129,334 @@
 }
 
 body {
-  font-family: "DB O3", sans-serif;
+  font-family: var(--font-app);
   background-color: var(--background);
   color: var(--text-primary);
 }
+
+@layer components {
+/* ─────────────────────────────────────────────────────────────
+   Buttons: soft pill with an inset "pressed glass" shadow
+   ───────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 9999px;
+  background-color: #fff;
+  color: #000;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: inset 0 -3px 5px 2px rgb(0 0 0 / 0.16);
+  transition: background-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.btn:hover {
+  background-color: #f1f1f1;
+  box-shadow: inset 0 -3px 5px 2px rgb(0 0 0 / 0.24);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:focus-visible,
+.btn-pill:focus-visible,
+.nav-link:focus-visible,
+.dock-item:focus-visible {
+  outline: 2px solid #2d62ff;
+  outline-offset: 2px;
+}
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn-sm {
+  padding: 0.35rem 1rem;
+  font-size: 1rem;
+}
+.btn-lg {
+  padding: 1rem 2rem;
+}
+.btn-dark {
+  background-color: #000;
+  color: #fff;
+  box-shadow:
+    inset 0 0 6px 4px rgb(255 255 255 / 0.3),
+    inset 0 -3px 5px 1px rgb(255 255 255 / 0.1);
+}
+.btn-dark:hover {
+  background-color: #292929;
+  box-shadow:
+    inset 0 0 6px 4px rgb(255 255 255 / 0.3),
+    inset 0 -3px 5px 1px rgb(255 255 255 / 0.1);
+}
+
+/* Small outlined pill with a trailing arrow */
+.btn-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.625rem 0.3rem 0.8rem;
+  border: 2px solid #b6b6b6;
+  border-radius: 9999px;
+  color: #5f5f5f;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: color 0.2s, border-color 0.2s;
+}
+.btn-pill:hover {
+  color: #000;
+  border-color: #000;
+}
+.btn-pill-light {
+  color: #fff;
+  border-color: rgb(255 255 255 / 0.5);
+}
+.btn-pill-light:hover {
+  color: #fff;
+  border-color: #fff;
+}
+
+/* Frosted glass surface (navbar, dock) */
+.glass {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  background-color: rgb(0 0 0 / 0.08);
+  background-image: linear-gradient(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.12));
+  box-shadow:
+    inset 0 0 8px rgb(255 255 255 / 0.15),
+    inset 0 -1px 2px rgb(255 255 255 / 0.35),
+    inset 0 2px 0 rgb(255 255 255 / 0.08);
+}
+
+/* Navbar links on glass (nowrap: keeps Thai labels on one line) */
+.nav-link {
+  padding: 0.25rem 0.85rem;
+  border-radius: 9999px;
+  color: #fff;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.2s;
+}
+@media (max-width: 479px) {
+  .nav-link {
+    padding: 0.25rem 0.5rem;
+    font-size: 1rem;
+  }
+}
+.nav-link:hover,
+.nav-link[aria-current="page"] {
+  background-color: rgb(0 0 0 / 0.1);
+}
+
+/* Hero headline: blur-in reveal */
+@keyframes blur-in {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+.blur-in {
+  animation: blur-in 0.9s cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+
+/* Dock: hovered item grows 30% and lifts, neighbours grow 8% */
+.dock-item {
+  position: relative;
+  flex: 0 0 auto;
+  width: 4.5rem;
+  transition: width 300ms cubic-bezier(0.2, 0.65, 0.3, 1);
+}
+.dock-item-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 0.95rem;
+  transition: translate 300ms cubic-bezier(0.2, 0.65, 0.3, 1);
+}
+.dock-tooltip {
+  position: absolute;
+  bottom: calc(100% + 22px);
+  left: 50%;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.625rem;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  background-color: rgb(0 0 0 / 0.25);
+  box-shadow: inset 0 -3px 4px rgb(0 0 0 / 0.3);
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 16px);
+  transition:
+    opacity 200ms ease-out,
+    transform 200ms cubic-bezier(0.2, 0.65, 0.3, 1),
+    visibility 0s linear 200ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dock-item:has(+ .dock-item:hover),
+  .dock-item:hover + .dock-item {
+    width: 4.86rem;
+  }
+  .dock-item:has(+ .dock-item:hover) > .dock-item-face,
+  .dock-item:hover + .dock-item > .dock-item-face {
+    translate: 0 -5px;
+  }
+  .dock-item:hover {
+    width: 5.85rem;
+    z-index: 3;
+  }
+  .dock-item:hover > .dock-item-face {
+    translate: 0 -10px;
+  }
+  .dock-item:hover > .dock-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    transition:
+      opacity 200ms ease-out,
+      transform 200ms cubic-bezier(0.2, 0.65, 0.3, 1),
+      visibility 0s;
+  }
+}
+
+/* Steps section: white cards with the soft inset of .btn, warm gold accents (smaller on phones) */
+.step-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  border-radius: 1.5rem;
+  border: 1px solid #ece9e4;
+  background-color: #fff;
+  box-shadow:
+    inset 0 -3px 6px rgb(0 0 0 / 0.035),
+    0 1px 2px rgb(28 25 23 / 0.04),
+    0 16px 32px -20px rgb(28 25 23 / 0.18);
+  scroll-margin-top: 6rem;
+  transition:
+    transform 300ms cubic-bezier(0.2, 0.65, 0.3, 1),
+    border-color 300ms,
+    box-shadow 300ms;
+}
+.step-card:hover,
+.step-card:target {
+  transform: translateY(-4px);
+  border-color: #fcd34d;
+  box-shadow:
+    inset 0 -3px 6px rgb(0 0 0 / 0.035),
+    0 1px 2px rgb(28 25 23 / 0.04),
+    0 24px 40px -20px rgb(28 25 23 / 0.22),
+    0 0 0 4px rgb(252 211 77 / 0.18);
+}
+/* Small light pill label (white-background counterpart of .glass chips) */
+.chip {
+  display: inline-block;
+  padding: 0.35rem 1rem;
+  border-radius: 9999px;
+  background-color: #f5f5f4;
+  color: #44403c;
+  font-weight: 500;
+  box-shadow: inset 0 -2px 4px rgb(0 0 0 / 0.07);
+}
+.step-num {
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  background-image: linear-gradient(180deg, #fbbf24, #d97706 60%, #92400e);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (min-width: 640px) {
+  .step-num {
+    font-size: 3rem;
+  }
+}
+@media (max-width: 639px) {
+  .step-card {
+    gap: 0.5rem;
+    padding: 1.25rem;
+  }
+}
+
+/* Scroll reveal: same blur-in as the hero, triggered when in view */
+.reveal {
+  opacity: 0;
+  filter: blur(12px);
+  transform: translateY(16px);
+  /* --reveal-delay staggers items; it only delays the reveal, never hover */
+  transition:
+    opacity 0.8s cubic-bezier(0.2, 0.65, 0.3, 1) var(--reveal-delay, 0ms),
+    filter 0.8s cubic-bezier(0.2, 0.65, 0.3, 1) var(--reveal-delay, 0ms),
+    transform 0.8s cubic-bezier(0.2, 0.65, 0.3, 1) var(--reveal-delay, 0ms);
+}
+.reveal.is-visible {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+.step-card.reveal.is-visible {
+  transition:
+    opacity 0.8s cubic-bezier(0.2, 0.65, 0.3, 1) var(--reveal-delay, 0ms),
+    filter 0.8s cubic-bezier(0.2, 0.65, 0.3, 1) var(--reveal-delay, 0ms),
+    transform 300ms cubic-bezier(0.2, 0.65, 0.3, 1),
+    border-color 300ms,
+    box-shadow 300ms;
+}
+.step-card.reveal.is-visible:hover,
+.step-card.reveal.is-visible:target {
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blur-in {
+    animation: none;
+  }
+  .reveal {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    transition: none;
+  }
+  .step-card {
+    transition: none;
+  }
+  .btn,
+  .dock-item,
+  .dock-item-face,
+  .dock-tooltip {
+    transition: none;
+  }
+}
+} /* end @layer components */
 
 /* Force DB O3 on ALL elements including third-party components */
 *,
@@ -99,7 +466,7 @@ body {
 }
 
 input, button, textarea, select, option {
-  font-family: "DB O3", sans-serif;
+  font-family: var(--font-app);
 }
 
 /* SweetAlert2 */
@@ -109,7 +476,7 @@ input, button, textarea, select, option {
 .swal2-confirm,
 .swal2-cancel,
 .swal2-input {
-  font-family: "DB O3", sans-serif !important;
+  font-family: var(--font-app) !important;
 }
 
 /* React Select */
@@ -122,12 +489,12 @@ input, button, textarea, select, option {
 [class*="-placeholder"],
 [class*="-singleValue"],
 [class*="-input"] {
-  font-family: "DB O3", sans-serif !important;
+  font-family: var(--font-app) !important;
 }
 
 /* React DatePicker custom styles */
 .react-datepicker {
-  font-family: "DB O3", sans-serif !important;
+  font-family: var(--font-app) !important;
   border: 1px solid var(--border) !important;
   border-radius: 0.75rem !important;
   box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1) !important;
