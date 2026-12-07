@@ -17,9 +17,9 @@ export async function GET() {
     orderBy: { createdAt: "desc" },
   });
 
-  // Only show students whose documents have been APPROVED
+  // Only students whose documents were APPROVED and who did not give up their right to sit
   const filtered = eligibilities.filter(
-    (e) => e.student.documentReview?.status === "APPROVED"
+    (e) => e.student.documentReview?.status === "APPROVED" && e.student.intentStatus !== "WAIVED"
   );
 
   return NextResponse.json(

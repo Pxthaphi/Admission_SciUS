@@ -25,7 +25,7 @@ export const adminSchema = z.object({
 });
 
 export const documentSchema = z.object({
-  type: z.enum(["INTENT_CONFIRM", "FEE_PAYMENT", "ENROLLMENT_CONFIRM", "ENROLLMENT_CONTRACT", "SCHOOL_TRANSFER"]),
+  type: z.enum(["INTENT_CONFIRM", "INTENT_WAIVE", "FEE_PAYMENT", "FEE_EXEMPT", "ENROLLMENT_CONFIRM", "ENROLLMENT_CONTRACT", "SCHOOL_TRANSFER"]),
   fileUrl: z.string().url("กรุณากรอก URL ที่ถูกต้อง"),
 });
 

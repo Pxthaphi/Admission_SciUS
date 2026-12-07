@@ -4,48 +4,74 @@ import { useEffect, useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { StatusChangeModal } from "@/components/shared/status-change-modal";
-import { CheckCircle, FileText, Eye, X, Pencil } from "lucide-react";
+import { CheckCircle, Check, Eye, ReceiptText, ScanSearch, X } from "lucide-react";
+import { PageHeader, PageLoader, Remark } from "@/components/admin/ui";
+import { DocumentReviewModal, type ReviewResult, type ReviewRow } from "@/components/admin/document-review-modal";
 import Swal from "sweetalert2";
 import { toast } from "sonner";
-import { getFileUrl } from "@/lib/utils";
 import { ExportButtons } from "@/components/shared/export-buttons";
 import { useIsViewer } from "@/hooks/use-is-viewer";
+import { PaymentSettingsModal } from "@/components/admin/payment-settings-modal";
+import { ROUND2_DOC_LABELS } from "@/lib/round2";
 
-type DocRow = {
-  id: number;
-  studentId: number;
-  examId: string;
-  firstName: string;
-  lastName: string;
-  school: string;
-  province: string;
-  status: string;
-  remark: string | null;
-  revisionDocTypes: string[];
-  documents: { type: string; fileUrl: string }[];
-};
+type DocRow = ReviewRow & { studentId: number; docTypes: string[]; complete: boolean };
 
 const docTypeLabel: Record<string, string> = {
-  INTENT_CONFIRM: "แจ้งความจำนง",
-  FEE_PAYMENT: "ชำระค่าธรรมเนียม",
+  ...ROUND2_DOC_LABELS,
+  FEE_PAYMENT: "สลิปชำระเงิน",
+  FEE_EXEMPT: "หนังสือขอยกเว้น",
 };
 
-const allDocTypes = ["INTENT_CONFIRM", "FEE_PAYMENT"] as const;
+/** Fallback for rows without their own list (not expected from the API). */
+const allDocTypes = ["FEE_PAYMENT"] as const;
 
-const docStatusOptions = [
-  { value: "PENDING", label: "รอตรวจสอบ", color: "bg-amber-500" },
-  { value: "REVISION", label: "แก้ไข", color: "bg-orange-500" },
-  { value: "APPROVED", label: "ผ่าน", color: "bg-emerald-500" },
-];
+/** Waiting for staff: choice made, files uploaded, not reviewed yet. */
+const isTodo = (r: DocRow) => r.status === "PENDING" && r.complete;
+
+/** Confirm / give up, then pay / exemption, as a short label for the table. */
+function ChoiceCell({ row }: { row: DocRow }) {
+  if (row.intent === "WAIVED") return <span className="inline-flex h-6 items-center rounded-full bg-ci-orange-50 px-2 text-xs font-bold text-ci-orange-700">สละสิทธิ์</span>;
+  if (row.intent !== "CONFIRMED") return <span className="text-sm text-stone-400">ยังไม่เลือก</span>;
+  return (
+    <span className="flex flex-col text-sm leading-tight">
+      <span className="font-bold text-ci-green-700">ยืนยันสิทธิ์</span>
+      <span className="text-xs text-stone-500">{row.feeOption === "EXEMPT" ? "ขอยกเว้นค่าธรรมเนียม" : row.feeOption === "PAY" ? "ชำระค่าธรรมเนียม" : "ยังไม่เลือกค่าธรรมเนียม"}</span>
+    </span>
+  );
+}
+
+/** Per-file chips for the table: uploaded / passed / sent back. */
+function DocChips({ row }: { row: DocRow }) {
+  return (
+    <div className="flex items-center gap-1">
+      {row.docTypes.map((t) => {
+        const has = row.documents.some((d) => d.type === t);
+        const failed = row.status === "REVISION" && row.revisionDocTypes.includes(t);
+        const passed = has && (row.status === "APPROVED" || (row.status === "REVISION" && !failed));
+        const tone = !has
+          ? "border border-dashed border-stone-300 text-stone-400"
+          : failed
+            ? "bg-ci-orange-50 text-ci-orange-700"
+            : passed
+              ? "bg-ci-green-50 text-ci-green-700"
+              : "bg-stone-100 text-stone-600";
+        return (
+          <span key={t} className={`inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs font-bold ${tone}`} title={has ? undefined : "ยังไม่อัปโหลด"}>
+            {failed ? <X className="h-3 w-3" strokeWidth={3} /> : passed ? <Check className="h-3 w-3" strokeWidth={3} /> : null}
+            {docTypeLabel[t]}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function DocumentsPage() {
   const isViewer = useIsViewer();
   const [data, setData] = useState<DocRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [modalRow, setModalRow] = useState<DocRow | null>(null);
-  const [statusModalRow, setStatusModalRow] = useState<DocRow | null>(null);
-  const [revisionDocs, setRevisionDocs] = useState<string[]>([]);
+  const [reviewIndex, setReviewIndex] = useState<number | null>(null);
+  const [showPayment, setShowPayment] = useState(false);
 
   const fetchData = () => {
     setLoading(true);
@@ -54,30 +80,29 @@ export default function DocumentsPage() {
 
   useEffect(() => { fetchData(); }, []);
 
-  const handleStatusSave = async (status: string, remark: string) => {
-    if (!statusModalRow) return;
-    const res = await fetch(`/api/admin/documents/${statusModalRow.id}`, {
+  const handleReviewSave = async (row: ReviewRow, result: ReviewResult) => {
+    const res = await fetch(`/api/admin/documents/${row.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status, remark, revisionDocTypes: status === "REVISION" ? revisionDocs : [] }),
+      body: JSON.stringify(result),
     });
-    if (res.ok) {
-      toast.success("บันทึกสำเร็จ");
-      setData((prev) => prev.map((r) => (r.id === statusModalRow.id ? { ...r, status, remark, revisionDocTypes: status === "REVISION" ? revisionDocs : [] } : r)));
-      setStatusModalRow(null);
-      setRevisionDocs([]);
-    } else toast.error("บันทึกไม่สำเร็จ");
+    if (!res.ok) {
+      toast.error("บันทึกไม่สำเร็จ");
+      return false;
+    }
+    toast.success(`บันทึกผลตรวจของ ${row.firstName} แล้ว`);
+    setData((prev) => prev.map((r) => (r.id === row.id ? { ...r, ...result, remark: result.remark || null } : r)));
+    return true;
   };
 
   const handleBatchApprove = async () => {
-    const pendingRows = data.filter((r) => r.status === "PENDING" && r.documents.length > 0);
-    if (pendingRows.length === 0) { toast.info("ไม่มีรายการที่รอตรวจสอบ (ที่มีเอกสาร)"); return; }
+    const pendingRows = data.filter(isTodo);
+    if (pendingRows.length === 0) { toast.info("ไม่มีรายการที่รอตรวจสอบ (ที่ส่งเอกสารครบแล้ว)"); return; }
     const result = await Swal.fire({
       title: "อนุมัติเอกสารทั้งหมด?",
-      text: `จะอนุมัติ ${pendingRows.length} รายการที่รอตรวจสอบและมีเอกสารแล้ว`,
+      text: `จะอนุมัติ ${pendingRows.length} รายการที่รอตรวจสอบและส่งเอกสารครบแล้ว`,
       icon: "question",
       showCancelButton: true,
-      confirmButtonColor: "var(--primary)",
       cancelButtonText: "ยกเลิก",
       confirmButtonText: "อนุมัติทั้งหมด",
     });
@@ -96,43 +121,21 @@ export default function DocumentsPage() {
   };
 
   const columns: ColumnDef<DocRow>[] = [
-    { accessorKey: "examId", header: "เลขผู้สอบ" },
-    { header: "ชื่อ-สกุล", cell: ({ row }) => `${row.original.firstName} ${row.original.lastName}` },
+    { accessorKey: "examId", header: "เลขผู้สอบ", cell: ({ row }) => <span className="tabular-nums">{row.original.examId}</span> },
+    { header: "ชื่อ-สกุล", cell: ({ row }) => <span className="font-bold">{`${row.original.firstName} ${row.original.lastName}`}</span> },
     { accessorKey: "school", header: "โรงเรียน" },
-    {
-      header: "เอกสาร",
-      cell: ({ row }) => {
-        const docCount = row.original.documents.length;
-        return (
-          <button
-            onClick={() => setModalRow(row.original)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors bg-[var(--primary-light)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-white"
-          >
-            <FileText className="w-3.5 h-3.5" />
-            ดูเอกสาร ({docCount}/{allDocTypes.length})
-          </button>
-        );
-      },
-    },
+    { header: "สิทธิ์ / ค่าธรรมเนียม", cell: ({ row }) => <ChoiceCell row={row.original} /> },
+    { header: "เอกสาร", cell: ({ row }) => <DocChips row={row.original} /> },
     {
       header: "สถานะ",
       cell: ({ row }) => {
-        const allUploaded = allDocTypes.every((t) => row.original.documents.some((d) => d.type === t));
-        if (!allUploaded && row.original.status === "PENDING") {
-          return (
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-500">
-              รอนักเรียนอัปโหลดเอกสาร
-            </span>
-          );
+        if (!row.original.complete && row.original.status === "PENDING") {
+          return <StatusBadge label="รอนักเรียนอัปโหลด" variant="muted" />;
         }
         return (
           <div className="flex items-center gap-2">
             <StatusBadge status={row.original.status} />
-            {row.original.remark && (
-              <span className="text-[10px] text-orange-500 max-w-[120px] truncate" title={row.original.remark}>
-                ({row.original.remark})
-              </span>
-            )}
+            <Remark text={row.original.remark} />
           </div>
         );
       },
@@ -140,99 +143,67 @@ export default function DocumentsPage() {
     {
       id: "actions", header: "",
       cell: ({ row }) => {
-        const allUploaded = allDocTypes.every((t) => row.original.documents.some((d) => d.type === t));
-        if (isViewer) return null;
+        const index = data.findIndex((r) => r.id === row.original.id);
+        const todo = isTodo(row.original);
         return (
-          <button
-            onClick={() => setStatusModalRow(row.original)}
-            disabled={!allUploaded && row.original.status === "PENDING"}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-[var(--text-secondary)] hover:bg-gray-200 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-          >
-            <Pencil className="w-3 h-3" />
-            เปลี่ยนสถานะ
-          </button>
+          <div className="flex justify-end">
+            <button type="button" onClick={() => setReviewIndex(index)} className={`btn btn-sm ${todo && !isViewer ? "btn-dark" : ""}`}>
+              {isViewer ? <Eye /> : <ScanSearch />}
+              {isViewer ? "ดูเอกสาร" : todo ? "ตรวจ" : "จัดการ"}
+            </button>
+          </div>
         );
       },
     },
   ];
 
-  if (loading) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" /></div>;
+  if (loading) return <PageLoader />;
+
+  const waiting = data.filter(isTodo).length;
+  const firstTodo = data.findIndex(isTodo);
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-semibold text-[var(--text-primary)]">ตรวจสอบเอกสาร</h1>
-        <div className="flex items-center gap-2">
-          <ExportButtons page="documents" />
-          {!isViewer && (
-            <button onClick={handleBatchApprove} className="flex items-center gap-1.5 px-3 py-2 bg-[var(--primary)] text-white rounded-lg text-xs font-medium hover:bg-[var(--primary-hover)] transition-colors">
-              <CheckCircle className="w-3.5 h-3.5" />อนุมัติทั้งหมดที่รอ
-            </button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="ตรวจสอบเอกสาร"
+        description="ตรวจการยืนยันสิทธิ์ / สละสิทธิ์ และหลักฐานค่าธรรมเนียมสอบรอบสองของผู้สมัคร"
+        actions={
+          <>
+            <ExportButtons page="documents" />
+            {!isViewer && (
+              <>
+                <button type="button" onClick={() => setShowPayment(true)} className="btn btn-sm">
+                  <ReceiptText />
+                  ตั้งค่าการชำระเงิน
+                </button>
+                <button type="button" onClick={handleBatchApprove} className="btn btn-sm btn-success">
+                  <CheckCircle />
+                  อนุมัติทั้งหมดที่รอ
+                </button>
+                <button type="button" onClick={() => setReviewIndex(firstTodo)} disabled={firstTodo < 0} className="btn btn-dark btn-sm">
+                  <ScanSearch />
+                  เริ่มตรวจ
+                  {waiting > 0 && <span className="rounded-full bg-white/20 px-2 text-xs tabular-nums">{waiting}</span>}
+                </button>
+              </>
+            )}
+          </>
+        }
+      />
       <DataTable columns={columns} data={data} searchPlaceholder="ค้นหาเลขผู้สอบ, ชื่อ, โรงเรียน..." />
 
-      {/* Document View Modal */}
-      {modalRow && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setModalRow(null)}>
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <div>
-                <h3 className="text-sm font-semibold text-[var(--text-primary)]">เอกสารของนักเรียน</h3>
-                <p className="text-xs text-[var(--text-secondary)] mt-0.5">{modalRow.firstName} {modalRow.lastName} ({modalRow.examId})</p>
-              </div>
-              <button onClick={() => setModalRow(null)} className="p-1.5 rounded-lg hover:bg-gray-100 text-[var(--text-secondary)] transition-colors">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-5 space-y-3">
-              {allDocTypes.map((type) => {
-                const doc = modalRow.documents.find((d) => d.type === type);
-                const hasDoc = !!doc;
-                return (
-                  <div key={type} className={`flex items-center justify-between p-3 rounded-xl border ${hasDoc ? "border-gray-100 bg-white" : "border-dashed border-gray-200 bg-gray-50"}`}>
-                    <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${hasDoc ? "bg-[var(--primary-light)] text-[var(--primary)]" : "bg-gray-100 text-gray-300"}`}>
-                        <FileText className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <p className={`text-sm font-medium ${hasDoc ? "text-[var(--text-primary)]" : "text-gray-400"}`}>{docTypeLabel[type]}</p>
-                        <p className="text-xs text-[var(--text-secondary)]">{hasDoc ? "อัปโหลดแล้ว" : "ยังไม่ได้อัปโหลด"}</p>
-                      </div>
-                    </div>
-                    {hasDoc ? (
-                      <a href={getFileUrl(doc.fileUrl)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)] transition-colors">
-                        <Eye className="w-3.5 h-3.5" /> ดู
-                      </a>
-                    ) : (
-                      <span className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-300 cursor-not-allowed">
-                        <Eye className="w-3.5 h-3.5" /> ดู
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Status Change Modal */}
-      {statusModalRow && (
-        <StatusChangeModal
-          title="เปลี่ยนสถานะเอกสาร"
-          subtitle={`${statusModalRow.firstName} ${statusModalRow.lastName} (${statusModalRow.examId})`}
-          currentStatus={statusModalRow.status}
-          options={docStatusOptions}
-          requireRemark={["REVISION"]}
-          onSave={handleStatusSave}
-          onClose={() => { setStatusModalRow(null); setRevisionDocs([]); }}
-          revisionDocTypes={revisionDocs}
-          onRevisionDocTypesChange={setRevisionDocs}
-          docTypeOptions={allDocTypes.map((t) => ({ value: t, label: docTypeLabel[t] }))}
+      {reviewIndex !== null && reviewIndex >= 0 && (
+        <DocumentReviewModal
+          rows={data}
+          startIndex={reviewIndex}
+          docTypes={allDocTypes}
+          labels={docTypeLabel}
+          readOnly={isViewer}
+          onSave={handleReviewSave}
+          onClose={() => setReviewIndex(null)}
         />
       )}
+      {showPayment && <PaymentSettingsModal onClose={() => setShowPayment(false)} />}
     </div>
   );
 }

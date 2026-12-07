@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Settings, Save, Calendar, FileText, Eye, X, Pencil, CheckCircle, XCircle, Clock, Plus, Trash2, Users } from "lucide-react";
+import { Settings, Save, CalendarClock, FileText, Pencil, Plus, Trash2, ChevronDown } from "lucide-react";
+import { DocumentList, Modal, PageHeader, PageLoader } from "@/components/admin/ui";
 import { toast } from "sonner";
 import { ExportButtons } from "@/components/shared/export-buttons";
-import { getFileUrl } from "@/lib/utils";
 import { StatusChangeModal } from "@/components/shared/status-change-modal";
 import DatePicker, { registerLocale } from "react-datepicker";
 import { th } from "date-fns/locale";
@@ -165,7 +165,7 @@ export default function EnrollmentPage() {
       text: "การลบจะไม่กระทบสถานะที่ยืนยัน/สละสิทธิ์ไปแล้ว",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "var(--danger)",
+      confirmButtonColor: "#d8441a",
       cancelButtonText: "ยกเลิก",
       confirmButtonText: "ลบ",
     });
@@ -176,45 +176,30 @@ export default function EnrollmentPage() {
     }
   };
 
-  const getPeriodLabel = () => {
-    const fmt = (d: Date) => d.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-    const now = new Date();
-    const parts: string[] = [];
-    if (enrollStart) parts.push(`เริ่ม: ${fmt(enrollStart)}`);
-    if (enrollPrimaryEnd) {
-      const isPrimaryOpen = enrollStart && now >= enrollStart && now <= enrollPrimaryEnd;
-      const isPrimaryClosed = now > enrollPrimaryEnd;
-      parts.push(`ตัวจริง: ${fmt(enrollPrimaryEnd)} ${isPrimaryOpen ? "(เปิดอยู่)" : isPrimaryClosed ? "(ปิดแล้ว)" : ""}`);
-    }
-    if (enrollReserveEnd) {
-      const isReserveOpen = enrollPrimaryEnd && now > enrollPrimaryEnd && now <= enrollReserveEnd;
-      const isReserveClosed = now > enrollReserveEnd;
-      parts.push(`ตัวสำรอง: ${fmt(enrollReserveEnd)} ${isReserveOpen ? "(เปิดอยู่)" : isReserveClosed ? "(ปิดแล้ว)" : ""}`);
-    }
-    return parts.length > 0 ? parts.join(" | ") : "ยังไม่ได้กำหนด";
-  };
-
   const columns: ColumnDef<EnrollmentRow>[] = [
     { accessorKey: "examId", header: "เลขผู้สอบ" },
     { header: "ชื่อ-สกุล", cell: ({ row }) => `${row.original.firstName} ${row.original.lastName}` },
     { accessorKey: "school", header: "โรงเรียน" },
     { header: "ผลสอบ", cell: ({ row }) => <StatusBadge status={row.original.result} /> },
-    { accessorKey: "rank", header: "ลำดับ", cell: ({ row }) => row.original.rank ?? "-" },
+    { accessorKey: "rank", header: "ลำดับ", cell: ({ row }) => <span className="tabular-nums">{row.original.rank ?? "-"}</span> },
     {
       header: "ยืนยันสิทธิ์",
-      cell: ({ row }) => <StatusBadge status={row.original.confirmationStatus} />,
+      cell: ({ row }) =>
+        row.original.confirmationStatus === "PENDING" ? (
+          <StatusBadge label="รอยืนยัน" variant="pending" />
+        ) : (
+          <StatusBadge status={row.original.confirmationStatus} />
+        ),
     },
     {
       header: "เอกสาร",
       cell: ({ row }) => {
         const docCount = row.original.documents.length;
         return (
-          <button
-            onClick={() => setModalRow(row.original)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors bg-[var(--primary-light)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-white"
-          >
-            <FileText className="w-3.5 h-3.5" />
-            ดูเอกสาร ({docCount}/{allEnrollDocTypes.length})
+          <button type="button" onClick={() => setModalRow(row.original)} className="btn btn-sm">
+            <FileText />
+            ดูเอกสาร
+            <span className="tabular-nums text-stone-400">{docCount}/{allEnrollDocTypes.length}</span>
           </button>
         );
       },
@@ -228,393 +213,286 @@ export default function EnrollmentPage() {
         const docsComplete = r.documents.length >= requiredDocs;
 
         if (!isConfirmed) {
-          return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-400">รอยืนยันสิทธิ์</span>;
+          return <StatusBadge label="รอยืนยันสิทธิ์" variant="muted" />;
         }
         if (!docsComplete) {
-          return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-400">รอยื่นเอกสาร ({r.documents.length}/{requiredDocs})</span>;
+          return <StatusBadge label={`รอยื่นเอกสาร ${r.documents.length}/${requiredDocs}`} variant="muted" />;
         }
 
         return (
           <button
+            type="button"
             onClick={() => {
               setStatusRow(r);
               setRevisionDocs(r.revisionDocTypes || []);
             }}
-            className="cursor-pointer"
+            className="group inline-flex items-center gap-2 rounded-full disabled:cursor-default"
             disabled={isViewer}
+            aria-label="เปลี่ยนสถานะเอกสาร"
           >
-            <div className="flex items-center gap-1.5">
-              <StatusBadge status={r.documentReviewStatus} />
-              {!isViewer && <Pencil className="w-3 h-3 text-[var(--text-secondary)]" />}
-            </div>
+            <StatusBadge status={r.documentReviewStatus} />
+            {!isViewer && <Pencil className="h-4 w-4 text-stone-400 transition-colors group-hover:text-stone-900" />}
           </button>
         );
       },
     },
   ];
 
-  if (loading) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" /></div>;
+  if (loading) return <PageLoader />;
+
+  const fmtDate = (d: Date | string) =>
+    new Date(d).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const now = new Date();
+  const phaseState = (open: Date | null, close: Date | null) =>
+    !close ? null : open && now >= open && now <= close ? "open" : now > close ? "closed" : "upcoming";
+  const periods = [
+    { label: "เริ่มยืนยันสิทธิ์", date: enrollStart, state: null },
+    { label: "สิ้นสุดตัวจริง", date: enrollPrimaryEnd, state: phaseState(enrollStart, enrollPrimaryEnd) },
+    { label: "สิ้นสุดตัวสำรอง", date: enrollReserveEnd, state: phaseState(enrollPrimaryEnd, enrollReserveEnd) },
+  ];
+
+  const primary = data.filter((d) => d.result === "PASSED_PRIMARY");
+  const reserve = data.filter((d) => d.result === "PASSED_RESERVE");
+  const count = (rows: EnrollmentRow[], status: string) => rows.filter((r) => r.confirmationStatus === status).length;
+  const confirmedTotal = data.filter((d) => d.confirmationStatus === "CONFIRMED").length;
+  const seats = parseInt(totalSeats) || 0;
+
+  const datePickerProps = {
+    locale: "th",
+    dateFormat: "dd/MM/yyyy HH:mm",
+    showTimeSelect: true,
+    timeFormat: "HH:mm",
+    timeIntervals: 15,
+    timeCaption: "เวลา",
+    showYearDropdown: true,
+    showMonthDropdown: true,
+    dropdownMode: "select" as const,
+    className: "field field-sm",
+    wrapperClassName: "w-full",
+    isClearable: true,
+  };
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h1 className="text-xl font-semibold text-[var(--text-primary)]">รายงานตัวและมอบตัว</h1>
-          <p className="text-xs text-[var(--text-secondary)] mt-1">แสดงเฉพาะนักเรียนที่ผ่านการสอบคัดเลือกแล้ว</p>
+      <PageHeader
+        title="รายงานตัวและมอบตัว"
+        description="แสดงเฉพาะนักเรียนที่ผ่านการสอบคัดเลือกแล้ว"
+        actions={
+          <>
+            <ExportButtons page="enrollment" />
+            {!isViewer && (
+              <button type="button" onClick={() => setShowSettings(true)} className="btn btn-dark btn-sm">
+                <Settings />
+                ตั้งค่าช่วงเวลา
+              </button>
+            )}
+          </>
+        }
+      />
+
+      {/* Period timeline */}
+      <section className="panel mb-4 p-4" aria-label="ช่วงเวลายืนยันสิทธิ์">
+        <div className="mb-4 flex items-center gap-2 text-stone-500">
+          <CalendarClock className="h-4 w-4" aria-hidden />
+          <span className="text-sm">ช่วงเวลายืนยันสิทธิ์</span>
         </div>
-        <div className="flex items-center gap-2">
-          <ExportButtons page="enrollment" />
-          {!isViewer && (
-            <button
-              onClick={() => setShowSettings(!showSettings)}
-              className="flex items-center gap-1.5 px-3 py-2 bg-white border border-[var(--border)] text-[var(--text-secondary)] rounded-lg text-xs font-medium hover:bg-gray-50 transition-colors"
-            >
-              <Settings className="w-3.5 h-3.5" />
-              ตั้งค่าช่วงเวลา
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Period info */}
-      <div className="flex items-center gap-2 mb-4 px-3 py-2 bg-blue-50 border border-blue-200 rounded-lg">
-        <Calendar className="w-4 h-4 text-blue-500" />
-        <span className="text-xs text-blue-700">ช่วงเวลายืนยันสิทธิ์: {getPeriodLabel()}</span>
-      </div>
-
-      {/* Enrollment Summary Cards */}
-      {(() => {
-        const primary = data.filter((d) => d.result === "PASSED_PRIMARY");
-        const reserve = data.filter((d) => d.result === "PASSED_RESERVE");
-        const count = (rows: EnrollmentRow[], status: string) => rows.filter((r) => r.confirmationStatus === status).length;
-
-        const sections = [
-          { label: "ตัวจริง", rows: primary, color: "blue" },
-          { label: "ตัวสำรอง", rows: reserve, color: "purple" },
-        ];
-
-        return (
-          <div className="grid grid-cols-2 gap-4 mb-4">
-            {sections.map((s) => (
-              <div key={s.label} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
-                <p className="text-sm font-semibold text-[var(--text-primary)] mb-3">{s.label} ({s.rows.length} คน)</p>
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4 text-[var(--primary)]" />
-                    <div>
-                      <p className="text-lg font-semibold font-inter text-[var(--primary)]">{count(s.rows, "CONFIRMED")}</p>
-                      <p className="text-xs text-[var(--text-secondary)]">ยืนยันสิทธิ์</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <XCircle className="w-4 h-4 text-[var(--danger)]" />
-                    <div>
-                      <p className="text-lg font-semibold font-inter text-[var(--danger)]">{count(s.rows, "WAIVED")}</p>
-                      <p className="text-xs text-[var(--text-secondary)]">สละสิทธิ์</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-[var(--warning)]" />
-                    <div>
-                      <p className="text-lg font-semibold font-inter text-[var(--warning)]">{count(s.rows, "PENDING")}</p>
-                      <p className="text-xs text-[var(--text-secondary)]">รอยืนยัน</p>
-                    </div>
-                  </div>
-                </div>
+        <ol className="grid gap-3 sm:grid-cols-3">
+          {periods.map((p) => (
+            <li key={p.label} className="rounded-2xl bg-stone-50 px-4 py-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm text-stone-500">{p.label}</span>
+                {p.state === "open" && <span className="badge badge-success">เปิดอยู่</span>}
+                {p.state === "closed" && <span className="badge badge-muted">ปิดแล้ว</span>}
               </div>
-            ))}
-          </div>
-        );
-      })()}
+              <p className={`mt-1 font-bold ${p.date ? "text-stone-900" : "text-stone-300"}`}>{p.date ? fmtDate(p.date) : "ยังไม่ได้กำหนด"}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
 
-      {/* Settings panel */}
-      {showSettings && (
-        <div className="bg-white border border-[var(--border)] rounded-xl p-4 mb-4 space-y-3">
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">กำหนดช่วงเวลายืนยันสิทธิ์</h3>
-          <p className="text-xs text-[var(--text-secondary)]">ตัวจริงยืนยันได้ตั้งแต่วันเริ่มต้นถึง deadline ตัวจริง ตัวสำรองยืนยันได้หลัง deadline ตัวจริงถึง deadline ตัวสำรอง หากไม่ยืนยันภายในกำหนดจะถูกสละสิทธิ์อัตโนมัติ</p>
-          <div className="grid grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-[var(--text-primary)] mb-1">วันเริ่มต้น</label>
-              <DatePicker
-                selected={enrollStart}
-                onChange={(date: Date | null) => setEnrollStart(date)}
-                locale="th"
-                dateFormat="dd/MM/yyyy HH:mm"
-                showTimeSelect
-                timeFormat="HH:mm"
-                timeIntervals={15}
-                timeCaption="เวลา"
-                showYearDropdown
-                showMonthDropdown
-                dropdownMode="select"
-                placeholderText="เลือกวันเริ่มต้น"
-                className="w-full px-3 py-2 rounded-lg border border-[var(--border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-                wrapperClassName="w-full"
-                isClearable
-              />
+      {/* Summary */}
+      <section className="mb-4 grid gap-4 md:grid-cols-2">
+        {[
+          { label: "ตัวจริง", rows: primary },
+          { label: "ตัวสำรอง", rows: reserve },
+        ].map((s) => (
+          <div key={s.label} className="panel p-4">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-base font-bold text-stone-900">{s.label}</h2>
+              <span className="text-sm text-stone-400">{s.rows.length} คน</span>
             </div>
-            <div>
-              <label className="block text-xs font-medium text-[var(--text-primary)] mb-1">สิ้นสุดตัวจริง</label>
-              <DatePicker
-                selected={enrollPrimaryEnd}
-                onChange={(date: Date | null) => setEnrollPrimaryEnd(date)}
-                locale="th"
-                dateFormat="dd/MM/yyyy HH:mm"
-                showTimeSelect
-                timeFormat="HH:mm"
-                timeIntervals={15}
-                timeCaption="เวลา"
-                showYearDropdown
-                showMonthDropdown
-                dropdownMode="select"
-                placeholderText="เลือก deadline ตัวจริง"
-                className="w-full px-3 py-2 rounded-lg border border-[var(--border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-                wrapperClassName="w-full"
-                minDate={enrollStart || undefined}
-                isClearable
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[var(--text-primary)] mb-1">สิ้นสุดตัวสำรอง</label>
-              <DatePicker
-                selected={enrollReserveEnd}
-                onChange={(date: Date | null) => setEnrollReserveEnd(date)}
-                locale="th"
-                dateFormat="dd/MM/yyyy HH:mm"
-                showTimeSelect
-                timeFormat="HH:mm"
-                timeIntervals={15}
-                timeCaption="เวลา"
-                showYearDropdown
-                showMonthDropdown
-                dropdownMode="select"
-                placeholderText="เลือก deadline ตัวสำรอง"
-                className="w-full px-3 py-2 rounded-lg border border-[var(--border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-                wrapperClassName="w-full"
-                minDate={enrollPrimaryEnd || undefined}
-                isClearable
-              />
-            </div>
+            <dl className="mt-4 grid grid-cols-3 gap-2">
+              {[
+                { label: "ยืนยันสิทธิ์", value: count(s.rows, "CONFIRMED"), badge: "badge badge-success" },
+                { label: "สละสิทธิ์", value: count(s.rows, "WAIVED"), badge: "badge badge-danger" },
+                { label: "รอยืนยัน", value: count(s.rows, "PENDING"), badge: "badge" },
+              ].map((c) => (
+                <div key={c.label} className="rounded-2xl bg-stone-50 px-3 py-3">
+                  <dt className={c.badge}>{c.label}</dt>
+                  <dd className="mt-2 text-xl font-bold tabular-nums text-stone-900">{c.value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-          <div className="flex justify-end">
-            <button
-              onClick={handleSaveSettings}
-              disabled={savingSettings}
-              className="flex items-center gap-1.5 px-4 py-2 bg-[var(--primary)] text-white rounded-lg text-xs font-medium hover:bg-[var(--primary-hover)] transition-colors disabled:opacity-50"
-            >
-              <Save className="w-3.5 h-3.5" />
-              {savingSettings ? "กำลังบันทึก..." : "บันทึก"}
-            </button>
-          </div>
-        </div>
-      )}
+        ))}
+      </section>
 
-      {/* Total Seats & Reserve Rounds */}
+      {/* Seats & reserve call rounds */}
       {!isViewer && (
-        <div className="bg-white border border-[var(--border)] rounded-xl p-4 mb-4 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-[var(--primary)]" />
-              <h3 className="text-sm font-semibold text-[var(--text-primary)]">จัดการเรียกตัวสำรอง</h3>
+        <section className="panel mb-4 p-4">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="text-base font-bold text-stone-900">จัดการเรียกตัวสำรอง</h2>
+              {seats > 0 && (
+                <div className="mt-2 flex items-center gap-3">
+                  <span className="h-2 w-40 overflow-hidden rounded-full bg-stone-100" role="img" aria-label={`ยืนยันแล้ว ${confirmedTotal} จาก ${seats} ที่นั่ง`}>
+                    <span className="block h-full rounded-full bg-stone-800" style={{ width: `${Math.min(100, (confirmedTotal / seats) * 100)}%` }} />
+                  </span>
+                  <span className="text-sm text-stone-500">
+                    ยืนยันแล้ว <b className="tabular-nums text-stone-900">{confirmedTotal}</b>/{seats} ที่นั่ง
+                  </span>
+                </div>
+              )}
             </div>
-            <button onClick={() => setShowReserveRounds(!showReserveRounds)} className="text-xs text-[var(--secondary)] hover:underline">
-              {showReserveRounds ? "ซ่อน" : "แสดง"}
-            </button>
-          </div>
-
-          {/* Total seats summary */}
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <label className="text-xs font-medium text-[var(--text-primary)]">จำนวนที่นั่งทั้งหมด:</label>
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor="total-seats" className="text-sm text-stone-600">จำนวนที่นั่งทั้งหมด</label>
               <input
+                id="total-seats"
                 type="number"
                 value={totalSeats}
                 onChange={(e) => setTotalSeats(e.target.value)}
-                className="w-20 px-2 py-1.5 rounded-lg border border-[var(--border)] text-sm text-center focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+                className="field field-xs w-24 text-center tabular-nums"
                 placeholder="30"
                 min={1}
               />
+              <button type="button" onClick={handleSaveTotalSeats} disabled={savingTotalSeats} className="btn btn-sm">
+                <Save />
+                {savingTotalSeats ? "กำลังบันทึก..." : "บันทึก"}
+              </button>
               <button
-                onClick={handleSaveTotalSeats}
-                disabled={savingTotalSeats}
-                className="px-3 py-1.5 bg-[var(--primary)] text-white rounded-lg text-xs font-medium hover:bg-[var(--primary-hover)] transition-colors disabled:opacity-50"
+                type="button"
+                onClick={() => setShowReserveRounds(!showReserveRounds)}
+                aria-expanded={showReserveRounds}
+                className="btn btn-sm"
               >
-                {savingTotalSeats ? "..." : "บันทึก"}
+                รอบเรียกสำรอง ({reserveRounds.length})
+                <ChevronDown className={`transition-transform ${showReserveRounds ? "rotate-180" : ""}`} />
               </button>
             </div>
-            {totalSeats && (
-              <span className="text-xs text-[var(--text-secondary)]">
-                ยืนยันแล้ว {data.filter((d) => d.confirmationStatus === "CONFIRMED").length}/{totalSeats} คน
-              </span>
-            )}
           </div>
 
           {showReserveRounds && (
-            <>
-              {/* Existing rounds */}
-              {reserveRounds.length > 0 && (
-                <div className="space-y-2">
-                  {reserveRounds.map((round) => {
-                    const isExpired = new Date() > new Date(round.deadline);
-                    const reserveInRange = data.filter((d) => d.result === "PASSED_RESERVE" && d.rank !== null && d.rank >= round.rankFrom && d.rank <= round.rankTo);
-                    const confirmed = reserveInRange.filter((d) => d.confirmationStatus === "CONFIRMED").length;
-                    const waived = reserveInRange.filter((d) => d.confirmationStatus === "WAIVED").length;
-                    const pending = reserveInRange.filter((d) => d.confirmationStatus === "PENDING").length;
+            <div className="mt-4 space-y-3 border-t border-stone-100 pt-4">
+              {reserveRounds.map((round) => {
+                const isExpired = new Date() > new Date(round.deadline);
+                const reserveInRange = data.filter((d) => d.result === "PASSED_RESERVE" && d.rank !== null && d.rank >= round.rankFrom && d.rank <= round.rankTo);
+                return (
+                  <div key={round.id} className="flex flex-col gap-3 rounded-2xl border border-stone-200 p-4 sm:flex-row sm:items-center">
+                    <div className="flex-1">
+                      <p className="flex items-center gap-2 font-bold text-stone-900">
+                        รอบที่ {round.roundNo} · ลำดับ {round.rankFrom}–{round.rankTo}
+                        {isExpired ? <span className="badge badge-muted">หมดเวลา</span> : <span className="badge badge-success">กำลังเปิด</span>}
+                      </p>
+                      <p className="text-sm text-stone-500">ยืนยันภายใน {fmtDate(round.deadline)}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="badge badge-success">ยืนยัน {count(reserveInRange, "CONFIRMED")}</span>
+                      <span className="badge badge-danger">สละสิทธิ์ {count(reserveInRange, "WAIVED")}</span>
+                      <span className="badge">รอ {count(reserveInRange, "PENDING")}</span>
+                      <button type="button" onClick={() => handleDeleteRound(round.id)} className="icon-btn icon-btn-danger" aria-label={`ลบรอบที่ ${round.roundNo}`}>
+                        <Trash2 />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
 
-                    return (
-                      <div key={round.id} className={`flex items-center justify-between p-3 rounded-lg border ${isExpired ? "border-gray-200 bg-gray-50" : "border-green-200 bg-green-50"}`}>
-                        <div className="flex items-center gap-4">
-                          <div>
-                            <p className="text-sm font-medium text-[var(--text-primary)]">
-                              รอบที่ {round.roundNo}: ลำดับ {round.rankFrom}-{round.rankTo}
-                            </p>
-                            <p className="text-xs text-[var(--text-secondary)]">
-                              ยืนยันภายใน {new Date(round.deadline).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-                              {isExpired && <span className="ml-1 text-[var(--danger)]">(หมดเวลา)</span>}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-3 text-xs">
-                            <span className="text-[var(--primary)]">ยืนยัน {confirmed}</span>
-                            <span className="text-[var(--danger)]">สละสิทธิ์ {waived}</span>
-                            <span className="text-[var(--warning)]">รอ {pending}</span>
-                          </div>
-                        </div>
-                        <button onClick={() => handleDeleteRound(round.id)} className="p-1.5 rounded-lg hover:bg-red-100 text-[var(--danger)] transition-colors">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Create new round */}
-              <div className="border border-dashed border-[var(--border)] rounded-lg p-3 space-y-3">
-                <p className="text-xs font-medium text-[var(--text-primary)]">เรียกตัวสำรองรอบใหม่</p>
-                <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-50/60 p-4">
+                <p className="mb-3 font-bold text-stone-900">เรียกตัวสำรองรอบใหม่</p>
+                <div className="grid gap-3 sm:grid-cols-[1fr_1fr_1.5fr_auto] sm:items-end">
                   <div>
-                    <label className="block text-xs text-[var(--text-secondary)] mb-1">ลำดับเริ่มต้น</label>
-                    <input
-                      type="number"
-                      value={newRankFrom}
-                      onChange={(e) => setNewRankFrom(e.target.value)}
-                      className="w-full px-2 py-1.5 rounded-lg border border-[var(--border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-                      placeholder="1"
-                      min={1}
-                    />
+                    <label htmlFor="rank-from" className="field-label">ลำดับเริ่มต้น</label>
+                    <input id="rank-from" type="number" value={newRankFrom} onChange={(e) => setNewRankFrom(e.target.value)} className="field field-sm" placeholder="1" min={1} />
                   </div>
                   <div>
-                    <label className="block text-xs text-[var(--text-secondary)] mb-1">ลำดับสิ้นสุด</label>
-                    <input
-                      type="number"
-                      value={newRankTo}
-                      onChange={(e) => setNewRankTo(e.target.value)}
-                      className="w-full px-2 py-1.5 rounded-lg border border-[var(--border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-                      placeholder="5"
-                      min={1}
-                    />
+                    <label htmlFor="rank-to" className="field-label">ลำดับสิ้นสุด</label>
+                    <input id="rank-to" type="number" value={newRankTo} onChange={(e) => setNewRankTo(e.target.value)} className="field field-sm" placeholder="5" min={1} />
                   </div>
                   <div>
-                    <label className="block text-xs text-[var(--text-secondary)] mb-1">ยืนยันภายใน</label>
-                    <DatePicker
-                      selected={newDeadline}
-                      onChange={(date: Date | null) => setNewDeadline(date)}
-                      locale="th"
-                      dateFormat="dd/MM/yyyy HH:mm"
-                      showTimeSelect
-                      timeFormat="HH:mm"
-                      timeIntervals={15}
-                      timeCaption="เวลา"
-                      showYearDropdown
-                      showMonthDropdown
-                      dropdownMode="select"
-                      placeholderText="เลือก deadline"
-                      className="w-full px-2 py-1.5 rounded-lg border border-[var(--border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-                      wrapperClassName="w-full"
-                      isClearable
-                    />
+                    <label className="field-label">ยืนยันภายใน</label>
+                    <DatePicker {...datePickerProps} selected={newDeadline} onChange={(date: Date | null) => setNewDeadline(date)} placeholderText="เลือก deadline" />
                   </div>
-                </div>
-                <div className="flex justify-end">
-                  <button
-                    onClick={handleCreateRound}
-                    disabled={creatingRound}
-                    className="flex items-center gap-1.5 px-4 py-2 bg-[var(--primary)] text-white rounded-lg text-xs font-medium hover:bg-[var(--primary-hover)] transition-colors disabled:opacity-50"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
+                  <button type="button" onClick={handleCreateRound} disabled={creatingRound} className="btn btn-dark btn-sm h-10">
+                    <Plus />
                     {creatingRound ? "กำลังสร้าง..." : "เรียกตัวสำรอง"}
                   </button>
                 </div>
               </div>
-            </>
+            </div>
           )}
-        </div>
+        </section>
       )}
 
       <DataTable columns={columns} data={data} searchPlaceholder="ค้นหาเลขผู้สอบ, ชื่อ, โรงเรียน..." />
 
-      {/* Document Modal */}
-      {modalRow && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setModalRow(null)}>
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <div>
-                <h3 className="text-sm font-semibold text-[var(--text-primary)]">เอกสารรายงานตัว</h3>
-                <p className="text-xs text-[var(--text-secondary)] mt-0.5">{modalRow.firstName} {modalRow.lastName} ({modalRow.examId})</p>
-              </div>
-              <button onClick={() => setModalRow(null)} className="p-1.5 rounded-lg hover:bg-gray-100 text-[var(--text-secondary)] transition-colors">
-                <X className="w-4 h-4" />
+      {/* Period settings */}
+      {showSettings && (
+        <Modal
+          title="กำหนดช่วงเวลายืนยันสิทธิ์"
+          onClose={() => setShowSettings(false)}
+          size="lg"
+          footer={
+            <>
+              <button type="button" onClick={() => setShowSettings(false)} className="btn flex-1">ยกเลิก</button>
+              <button type="button" onClick={handleSaveSettings} disabled={savingSettings} className="btn btn-dark flex-1">
+                {savingSettings ? "กำลังบันทึก..." : "บันทึก"}
               </button>
+            </>
+          }
+        >
+          <p className="mb-4 text-sm text-stone-500">
+            ตัวจริงยืนยันได้ตั้งแต่วันเริ่มต้นถึง deadline ตัวจริง ตัวสำรองยืนยันได้หลัง deadline ตัวจริงถึง deadline ตัวสำรอง
+            หากไม่ยืนยันภายในกำหนดจะถูกสละสิทธิ์อัตโนมัติ
+          </p>
+          <div className="space-y-4">
+            <div>
+              <label className="field-label">วันเริ่มต้น</label>
+              <DatePicker {...datePickerProps} selected={enrollStart} onChange={(date: Date | null) => setEnrollStart(date)} placeholderText="เลือกวันเริ่มต้น" />
             </div>
-            <div className="p-5 space-y-3">
-              {allEnrollDocTypes.map((type) => {
-                const doc = modalRow.documents.find((d) => d.type === type);
-                const hasDoc = !!doc;
-                return (
-                  <div key={type} className={`flex items-center justify-between p-3 rounded-xl border ${hasDoc ? "border-gray-100 bg-white" : "border-dashed border-gray-200 bg-gray-50"}`}>
-                    <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${hasDoc ? "bg-[var(--primary-light)] text-[var(--primary)]" : "bg-gray-100 text-gray-300"}`}>
-                        <FileText className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <p className={`text-sm font-medium ${hasDoc ? "text-[var(--text-primary)]" : "text-gray-400"}`}>{docTypeLabel[type]}</p>
-                        <p className="text-xs text-[var(--text-secondary)]">{hasDoc ? "อัปโหลดแล้ว" : "ยังไม่ได้อัปโหลด"}</p>
-                      </div>
-                    </div>
-                    {hasDoc ? (
-                      <a
-                        href={getFileUrl(doc.fileUrl)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)] transition-colors"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        ดู
-                      </a>
-                    ) : (
-                      <span className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-300 cursor-not-allowed">
-                        <Eye className="w-3.5 h-3.5" />
-                        ดู
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
+            <div>
+              <label className="field-label">สิ้นสุดตัวจริง</label>
+              <DatePicker {...datePickerProps} selected={enrollPrimaryEnd} onChange={(date: Date | null) => setEnrollPrimaryEnd(date)} placeholderText="เลือก deadline ตัวจริง" minDate={enrollStart || undefined} />
+            </div>
+            <div>
+              <label className="field-label">สิ้นสุดตัวสำรอง</label>
+              <DatePicker {...datePickerProps} selected={enrollReserveEnd} onChange={(date: Date | null) => setEnrollReserveEnd(date)} placeholderText="เลือก deadline ตัวสำรอง" minDate={enrollPrimaryEnd || undefined} />
             </div>
           </div>
-        </div>
+        </Modal>
+      )}
+
+      {/* Document Modal */}
+      {modalRow && (
+        <Modal
+          title="เอกสารรายงานตัว"
+          subtitle={`${modalRow.firstName} ${modalRow.lastName} · ${modalRow.examId}`}
+          onClose={() => setModalRow(null)}
+          size="md"
+        >
+          <DocumentList docs={modalRow.documents} types={allEnrollDocTypes} labels={docTypeLabel} />
+        </Modal>
       )}
 
       {/* Status Change Modal for Document Review */}
       {statusRow && (
         <StatusChangeModal
           title="เปลี่ยนสถานะเอกสารรายงานตัว"
-          subtitle={`${statusRow.firstName} ${statusRow.lastName} (${statusRow.examId})`}
+          subtitle={`${statusRow.firstName} ${statusRow.lastName} · ${statusRow.examId}`}
           currentStatus={statusRow.documentReviewStatus}
           options={[
-            { value: "PENDING", label: "รอตรวจสอบ", color: "bg-[var(--warning)]" },
-            { value: "REVISION", label: "ต้องแก้ไข", color: "bg-orange-500" },
-            { value: "APPROVED", label: "อนุมัติ", color: "bg-[var(--primary)]" },
+            { value: "PENDING", label: "รอตรวจสอบ", color: "bg-stone-400" },
+            { value: "REVISION", label: "ต้องแก้ไข", color: "bg-ci-yellow-500" },
+            { value: "APPROVED", label: "อนุมัติ", color: "bg-ci-green-500" },
           ]}
           requireRemark={["REVISION"]}
           revisionDocTypes={revisionDocs}

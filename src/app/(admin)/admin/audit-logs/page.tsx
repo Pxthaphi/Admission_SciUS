@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import { ScrollText, ChevronLeft, ChevronRight, Filter, Clock, User, Database, ShieldAlert } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, User, ShieldAlert, Inbox } from "lucide-react";
+import { PageHeader, PageLoader } from "@/components/admin/ui";
 import { DashboardReady } from "@/components/shared/dashboard-ready";
 
 type AuditLog = {
@@ -44,20 +45,8 @@ const tableLabels: Record<string, string> = {
   SystemSetting: "ตั้งค่าระบบ",
 };
 
-const actionColors: Record<string, string> = {
-  UPDATE_DOCUMENT_REVIEW: "bg-blue-50 text-blue-700",
-  UPDATE_ELIGIBILITY: "bg-purple-50 text-purple-700",
-  UPDATE_EXAM_RESULT: "bg-amber-50 text-amber-700",
-  UPDATE_ENROLLMENT: "bg-green-50 text-green-700",
-  CREATE_EXAM_ROOM: "bg-teal-50 text-teal-700",
-  UPDATE_EXAM_ROOM: "bg-teal-50 text-teal-700",
-  DELETE_EXAM_ROOM: "bg-red-50 text-red-700",
-  UPDATE_STUDENT: "bg-indigo-50 text-indigo-700",
-  UPDATE_ADMIN: "bg-indigo-50 text-indigo-700",
-  DELETE_STUDENT: "bg-red-50 text-red-700",
-  DELETE_ADMIN: "bg-red-50 text-red-700",
-  UPDATE_SETTINGS: "bg-gray-100 text-gray-700",
-};
+/** Deletes read red, everything else neutral; the label carries the meaning. */
+const actionBadge = (action: string) => (action.startsWith("DELETE_") ? "badge badge-danger" : action.startsWith("CREATE_") ? "badge badge-success" : "badge");
 
 function formatValue(val: Record<string, unknown> | null): string {
   if (!val) return "-";
@@ -103,109 +92,98 @@ export default function AuditLogsPage() {
 
   const totalPages = Math.ceil(total / limit);
 
-  if (!isSuperAdmin) {
+    if (!isSuperAdmin) {
     return (
-      <div className="flex flex-col items-center justify-center py-24 text-center">
-        <ShieldAlert className="w-12 h-12 text-[var(--text-secondary)] mb-4" />
-        <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-1">ไม่มีสิทธิ์เข้าถึง</h2>
-        <p className="text-sm text-[var(--text-secondary)]">เฉพาะ Super Admin เท่านั้นที่สามารถดูประวัติการใช้งานได้</p>
+      <div className="panel mx-auto mt-10 flex max-w-md flex-col items-center px-6 py-12 text-center">
+        <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-stone-100 text-stone-500">
+          <ShieldAlert className="h-6 w-6" aria-hidden />
+        </span>
+        <h2 className="text-base font-bold text-stone-900">ไม่มีสิทธิ์เข้าถึง</h2>
+        <p className="mt-1 text-stone-500">เฉพาะ Super Admin เท่านั้นที่ดูประวัติการใช้งานได้</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div>
       <DashboardReady />
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <ScrollText className="w-5 h-5 text-[var(--primary)]" />
-          <h1 className="text-xl font-semibold text-[var(--text-primary)]">ประวัติการใช้งาน</h1>
-          <span className="text-xs text-[var(--text-secondary)] bg-gray-100 px-2 py-0.5 rounded-full">{total} รายการ</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-[var(--text-secondary)]" />
+      <PageHeader
+        title="ประวัติการใช้งาน"
+        description={`บันทึกการเปลี่ยนแปลงทั้งหมด ${total.toLocaleString("th-TH")} รายการ`}
+        actions={
           <select
             value={filterTable}
             onChange={(e) => { setFilterTable(e.target.value); setPage(1); }}
-            className="text-sm border border-[var(--border)] rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+            aria-label="กรองตามหมวด"
+            className="field field-sm w-56"
           >
-            <option value="">ทั้งหมด</option>
+            <option value="">ทุกหมวด</option>
             {Object.entries(tableLabels).map(([k, v]) => (
               <option key={k} value={k}>{v}</option>
             ))}
           </select>
-        </div>
-      </div>
+        }
+      />
 
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel overflow-hidden">
         {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="w-8 h-8 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
-          </div>
+          <PageLoader />
         ) : logs.length === 0 ? (
-          <div className="text-center py-12 text-[var(--text-secondary)]">ไม่พบประวัติการใช้งาน</div>
+          <div className="flex flex-col items-center py-16 text-center">
+            <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-stone-100 text-stone-400">
+              <Inbox className="h-5 w-5" aria-hidden />
+            </span>
+            <span className="font-bold text-stone-700">ไม่พบประวัติการใช้งาน</span>
+          </div>
         ) : (
-          <div className="divide-y divide-gray-50">
+          <ul className="divide-y divide-stone-100">
             {logs.map((log) => (
-              <div key={log.id} className="px-5 py-4 hover:bg-gray-50/50 transition-colors">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1 min-w-0 space-y-1.5">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${actionColors[log.action] || "bg-gray-100 text-gray-700"}`}>
-                        {actionLabels[log.action] || log.action}
-                      </span>
-                      <span className="text-xs text-[var(--text-secondary)] bg-gray-50 px-2 py-0.5 rounded">
-                        {tableLabels[log.targetTable] || log.targetTable} #{log.targetId}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-4 text-xs text-[var(--text-secondary)]">
-                      <span className="flex items-center gap-1">
-                        <User className="w-3 h-3" />{log.userName}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3 h-3" />{formatDate(log.createdAt)}
-                      </span>
-                    </div>
-                    {(log.oldValue || log.newValue) && (
-                      <div className="flex gap-4 text-xs mt-1">
-                        {log.oldValue && Object.keys(log.oldValue).length > 0 && (
-                          <span className="text-red-500">เดิม: {formatValue(log.oldValue)}</span>
-                        )}
-                        {log.newValue && Object.keys(log.newValue).length > 0 && (
-                          <span className="text-green-600">ใหม่: {formatValue(log.newValue)}</span>
-                        )}
-                      </div>
-                    )}
+              <li key={log.id} className="flex flex-col gap-2 px-4 py-4 transition-colors hover:bg-stone-50/70 sm:flex-row sm:items-start sm:gap-6">
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={actionBadge(log.action)}>{actionLabels[log.action] || log.action}</span>
+                    <span className="text-sm text-stone-400">
+                      {tableLabels[log.targetTable] || log.targetTable} #{log.targetId}
+                    </span>
                   </div>
+                  {(log.oldValue || log.newValue) && (
+                    <div className="space-y-1 text-sm">
+                      {log.oldValue && Object.keys(log.oldValue).length > 0 && (
+                        <p className="text-stone-400">
+                          <span className="mr-2 font-bold text-stone-500">เดิม</span>
+                          <span className="line-through decoration-stone-300">{formatValue(log.oldValue)}</span>
+                        </p>
+                      )}
+                      {log.newValue && Object.keys(log.newValue).length > 0 && (
+                        <p className="text-stone-700">
+                          <span className="mr-2 font-bold text-stone-900">ใหม่</span>
+                          {formatValue(log.newValue)}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
-              </div>
+                <div className="flex shrink-0 gap-4 text-sm text-stone-500 sm:flex-col sm:items-end sm:gap-1">
+                  <span className="flex items-center gap-2"><User className="h-4 w-4" aria-hidden />{log.userName}</span>
+                  <span className="flex items-center gap-2 tabular-nums"><Clock className="h-4 w-4" aria-hidden />{formatDate(log.createdAt)}</span>
+                </div>
+              </li>
             ))}
+          </ul>
+        )}
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-end gap-1 border-t border-stone-100 px-4 py-3">
+            <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} aria-label="หน้าก่อนหน้า" className="icon-btn">
+              <ChevronLeft />
+            </button>
+            <span className="min-w-20 text-center text-sm tabular-nums text-stone-600">หน้า {page} / {totalPages}</span>
+            <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages} aria-label="หน้าถัดไป" className="icon-btn">
+              <ChevronRight />
+            </button>
           </div>
         )}
       </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1}
-            className="p-2 rounded-lg border border-[var(--border)] hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <span className="text-sm text-[var(--text-secondary)]">
-            หน้า {page} / {totalPages}
-          </span>
-          <button
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
-            className="p-2 rounded-lg border border-[var(--border)] hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      )}
     </div>
   );
 }

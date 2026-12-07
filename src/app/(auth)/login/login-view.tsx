@@ -11,20 +11,8 @@ import Swal from "sweetalert2";
 import { ArrowRight, Eye, EyeOff, IdCard, Loader2, Lock, UserRound } from "lucide-react";
 import { loginSchema, type LoginInput } from "@/lib/validators";
 import { useWelcomeStore } from "@/lib/welcome-store";
-import { HeroVideoBackground, type HeroVideo } from "@/components/shared/hero-video-background";
-
-// Flower on water, slowed to half speed with interpolated frames; seamless 19s loop, square crop.
-const loginVideo: HeroVideo = {
-  poster: "/videos/water-poster.webp",
-  desktop: [
-    { src: "/videos/water-loop-1080.av1.mp4", type: 'video/mp4; codecs="av01.0.08M.08"' },
-    { src: "/videos/water-loop-1080.mp4", type: 'video/mp4; codecs="avc1.640028"' },
-  ],
-  mobile: [
-    { src: "/videos/water-loop-720.av1.mp4", type: 'video/mp4; codecs="av01.0.05M.08"' },
-    { src: "/videos/water-loop-720.mp4", type: 'video/mp4; codecs="avc1.64001f"' },
-  ],
-};
+import { HeroVideoBackground } from "@/components/shared/hero-video-background";
+import { waterVideo } from "@/lib/videos";
 
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -79,7 +67,7 @@ export function LoginView({ staff }: { staff: boolean }) {
 
       const session = await (await fetch("/api/auth/session")).json();
       const userName = session?.user?.name || "ผู้ใช้งาน";
-      const redirectUrl = session?.user?.role === "student" ? "/student/profile" : "/admin/dashboard";
+      const redirectUrl = session?.user?.role === "student" ? "/student" : "/admin/dashboard";
       triggerWelcome(userName);
       router.push(redirectUrl);
     } catch {
@@ -98,7 +86,7 @@ export function LoginView({ staff }: { staff: boolean }) {
     <main className="relative min-h-svh lg:flex lg:flex-row-reverse lg:bg-white">
       {/* Video: full-screen background on phones/tablets, framed panel on the right on desktop */}
       <aside className="fixed inset-0 overflow-hidden bg-[#0f3b3d] lg:sticky lg:inset-auto lg:top-3 lg:m-3 lg:h-[calc(100svh-1.5rem)] lg:w-[48%] lg:shrink-0 lg:rounded-[2rem]">
-        <HeroVideoBackground video={loginVideo} />
+        <HeroVideoBackground video={waterVideo} />
         <div aria-hidden className="absolute inset-0 bg-black/35 lg:bg-gradient-to-t lg:from-black/55 lg:via-black/5 lg:to-black/10" />
         <div className="absolute inset-x-0 bottom-0 hidden p-10 text-white lg:block">
           <p className="glass inline-block rounded-full px-3.5 py-1 text-sm font-medium">รับสมัครนักเรียนชั้น ม.4</p>

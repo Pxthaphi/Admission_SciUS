@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/shared/data-table";
-import { Plus, Pencil, Trash2, X } from "lucide-react";
+import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Modal, PageHeader, PageLoader } from "@/components/admin/ui";
+import { StatusBadge } from "@/components/shared/status-badge";
 import Select from "react-select";
 import DatePicker, { registerLocale } from "react-datepicker";
 import { th } from "date-fns/locale";
@@ -117,7 +119,7 @@ export default function UsersPage() {
       text: "ข้อมูลจะถูกลบถาวร",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "var(--danger)",
+      confirmButtonColor: "#d8441a",
       cancelButtonText: "ยกเลิก",
       confirmButtonText: "ลบ",
     });
@@ -131,61 +133,78 @@ export default function UsersPage() {
   const setField = (key: string, value: string | null) => setForm((p) => ({ ...p, [key]: value }));
 
   const studentColumns: ColumnDef<Student>[] = [
-    { accessorKey: "examId", header: "เลขผู้สอบ", cell: ({ row }) => row.original.examId || "-" },
-    { accessorKey: "nationalId", header: "เลขบัตรประชาชน" },
-    { header: "ชื่อ-สกุล", cell: ({ row }) => `${row.original.prefix || ""}${row.original.firstName} ${row.original.lastName}` },
+    { accessorKey: "examId", header: "เลขผู้สอบ", cell: ({ row }) => <span className="tabular-nums">{row.original.examId || "-"}</span> },
+    { accessorKey: "nationalId", header: "เลขบัตรประชาชน", cell: ({ row }) => <span className="tabular-nums text-stone-500">{row.original.nationalId}</span> },
+    { header: "ชื่อ-สกุล", cell: ({ row }) => <span className="font-bold">{`${row.original.prefix || ""}${row.original.firstName} ${row.original.lastName}`}</span> },
     { accessorKey: "school", header: "โรงเรียน", cell: ({ row }) => row.original.school || "-" },
     { accessorKey: "province", header: "จังหวัด", cell: ({ row }) => row.original.province || "-" },
     ...(isSuperAdmin ? [{
       id: "actions", header: "จัดการ",
       cell: ({ row }: { row: { original: Student } }) => (
         <div className="flex items-center gap-1">
-          <button onClick={() => openEdit(row.original)} className="p-1.5 rounded-lg hover:bg-gray-100 text-[var(--text-secondary)]" title="แก้ไข"><Pencil className="w-4 h-4" /></button>
-          <button onClick={() => handleDelete(row.original.id)} className="p-1.5 rounded-lg hover:bg-gray-100 text-[var(--danger)]" title="ลบ"><Trash2 className="w-4 h-4" /></button>
+          <button type="button" onClick={() => openEdit(row.original)} className="icon-btn" aria-label="แก้ไข" title="แก้ไข"><Pencil /></button>
+          <button type="button" onClick={() => handleDelete(row.original.id)} className="icon-btn icon-btn-danger" aria-label="ลบ" title="ลบ"><Trash2 /></button>
         </div>
       ),
     }] as ColumnDef<Student>[] : []),
   ];
 
   const adminColumns: ColumnDef<Admin>[] = [
-    { accessorKey: "username", header: "ชื่อผู้ใช้" },
+    { accessorKey: "username", header: "ชื่อผู้ใช้", cell: ({ row }) => <span className="font-bold">{row.original.username}</span> },
     { accessorKey: "fullName", header: "ชื่อ-นามสกุล" },
-    { accessorKey: "role", header: "บทบาท", cell: ({ row }) => row.original.role === "SUPER_ADMIN" ? "Super Admin" : row.original.role === "VIEWER" ? "Viewer" : "Admin" },
+    {
+      accessorKey: "role",
+      header: "บทบาท",
+      cell: ({ row }) =>
+        row.original.role === "SUPER_ADMIN" ? (
+          <StatusBadge label="Super Admin" variant="info" />
+        ) : row.original.role === "VIEWER" ? (
+          <StatusBadge label="Viewer" variant="muted" />
+        ) : (
+          <StatusBadge label="Admin" variant="pending" />
+        ),
+    },
     ...(isSuperAdmin ? [{
       id: "actions", header: "จัดการ",
       cell: ({ row }: { row: { original: Admin } }) => (
         <div className="flex items-center gap-1">
-          <button onClick={() => openEdit(row.original)} className="p-1.5 rounded-lg hover:bg-gray-100 text-[var(--text-secondary)]" title="แก้ไข"><Pencil className="w-4 h-4" /></button>
-          <button onClick={() => handleDelete(row.original.id)} className="p-1.5 rounded-lg hover:bg-gray-100 text-[var(--danger)]" title="ลบ"><Trash2 className="w-4 h-4" /></button>
+          <button type="button" onClick={() => openEdit(row.original)} className="icon-btn" aria-label="แก้ไข" title="แก้ไข"><Pencil /></button>
+          <button type="button" onClick={() => handleDelete(row.original.id)} className="icon-btn icon-btn-danger" aria-label="ลบ" title="ลบ"><Trash2 /></button>
         </div>
       ),
     }] as ColumnDef<Admin>[] : []),
   ];
 
-  const inputClass = "w-full px-3 py-2 rounded-lg border border-[var(--border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent";
-  const labelClass = "block text-sm font-medium text-[var(--text-primary)] mb-1";
+  const inputClass = "field field-sm";
+  const labelClass = "field-label";
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-semibold text-[var(--text-primary)]">จัดการผู้ใช้งาน</h1>
-        {isSuperAdmin && (
-          <button onClick={openCreate} className="flex items-center gap-2 px-4 py-2 bg-[var(--primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--primary-hover)] transition-colors">
-            <Plus className="w-4 h-4" />เพิ่ม{tab === "student" ? "นักเรียน" : "ผู้ดูแล"}
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="จัดการผู้ใช้งาน"
+        description="ข้อมูลผู้สมัครและบัญชีผู้ดูแลระบบ"
+        actions={
+          isSuperAdmin && (
+            <button type="button" onClick={openCreate} className="btn btn-dark btn-sm">
+              <Plus />
+              เพิ่ม{tab === "student" ? "นักเรียน" : "ผู้ดูแล"}
+            </button>
+          )
+        }
+      />
 
-      <div className="flex gap-1 mb-4 bg-gray-100 rounded-lg p-1 w-fit">
-        {(["student", "admin"] as const).filter((t) => !(t === "admin" && isViewer)).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${tab === t ? "bg-white text-[var(--text-primary)] shadow-sm" : "text-[var(--text-secondary)]"}`}>
-            {t === "student" ? "นักเรียน" : "ผู้ดูแลระบบ"}
-          </button>
-        ))}
-      </div>
+      {!isViewer && (
+        <div role="tablist" aria-label="ประเภทผู้ใช้" className="segmented mb-4 w-full sm:w-80">
+          {(["student", "admin"] as const).map((t) => (
+            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className="segmented-item">
+              {t === "student" ? "นักเรียน" : "ผู้ดูแลระบบ"}
+            </button>
+          ))}
+        </div>
+      )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-12"><div className="w-8 h-8 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" /></div>
+        <PageLoader />
       ) : tab === "student" ? (
         <DataTable columns={studentColumns} data={students} searchPlaceholder="ค้นหาชื่อ, เลขผู้สอบ, โรงเรียน..." />
       ) : (
@@ -194,18 +213,23 @@ export default function UsersPage() {
 
       {/* Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setModalOpen(false)}>
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border)]">
-              <h2 className="text-lg font-semibold text-[var(--text-primary)]">
-                {editingItem ? "แก้ไข" : "เพิ่ม"}{tab === "student" ? "นักเรียน" : "ผู้ดูแลระบบ"}
-              </h2>
-              <button onClick={() => setModalOpen(false)} className="p-1 rounded-lg hover:bg-gray-100"><X className="w-5 h-5" /></button>
-            </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <Modal
+          title={`${editingItem ? "แก้ไข" : "เพิ่ม"}${tab === "student" ? "นักเรียน" : "ผู้ดูแลระบบ"}`}
+          onClose={() => setModalOpen(false)}
+          size="lg"
+          footer={
+            <>
+              <button type="button" onClick={() => setModalOpen(false)} className="btn flex-1">ยกเลิก</button>
+              <button type="submit" form="user-form" disabled={saving} className="btn btn-dark flex-1">
+                {saving ? "กำลังบันทึก..." : "บันทึก"}
+              </button>
+            </>
+          }
+        >
+            <form id="user-form" onSubmit={handleSubmit} className="space-y-4">
               {tab === "student" ? (
                 <>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <div><label className={labelClass}>เลขบัตรประชาชน *</label><input required maxLength={13} pattern="\d{13}" value={form.nationalId || ""} onChange={(e) => setField("nationalId", e.target.value)} className={inputClass} placeholder="เลขบัตรประชาชน 13 หลัก" /></div>
                     <div><label className={labelClass}>เลขผู้สอบ</label><input value={form.examId || ""} onChange={(e) => setField("examId", e.target.value || null)} className={inputClass} placeholder="เลขผู้สอบ" /></div>
                   </div>
@@ -219,11 +243,11 @@ export default function UsersPage() {
                       <option value="เด็กหญิง">เด็กหญิง</option>
                     </select>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <div><label className={labelClass}>ชื่อ *</label><input required value={form.firstName || ""} onChange={(e) => setField("firstName", e.target.value)} className={inputClass} /></div>
                     <div><label className={labelClass}>นามสกุล *</label><input required value={form.lastName || ""} onChange={(e) => setField("lastName", e.target.value)} className={inputClass} /></div>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label className={labelClass}>วันเกิด</label>
                       <DatePicker
@@ -254,27 +278,29 @@ export default function UsersPage() {
                         isSearchable
                         noOptionsMessage={() => "ไม่พบจังหวัด"}
                         styles={{
-                          control: (base) => ({
+                          control: (base, state) => ({
                             ...base,
-                            borderColor: "var(--border)",
-                            borderRadius: "0.5rem",
-                            fontSize: "0.875rem",
-                            minHeight: "38px",
-                            "&:hover": { borderColor: "var(--primary)" },
+                            borderColor: state.isFocused ? "#6e7bc6" : "#e7e5e4",
+                            borderRadius: "0.875rem",
+                            fontSize: "1rem",
+                            minHeight: "2.75rem",
+                            boxShadow: state.isFocused ? "0 0 0 4px rgb(28 25 23 / 0.06)" : "inset 0 1px 2px rgb(0 0 0 / 0.04)",
+                            "&:hover": { borderColor: "#a8a29e" },
                           }),
+                          placeholder: (base) => ({ ...base, color: "#a8a29e" }),
                           option: (base, state) => ({
                             ...base,
-                            fontSize: "0.875rem",
-                            backgroundColor: state.isSelected ? "var(--primary)" : state.isFocused ? "var(--primary-light)" : "white",
-                            color: state.isSelected ? "white" : "var(--text-primary)",
+                            fontSize: "1rem",
+                            backgroundColor: state.isSelected ? "#4452a4" : state.isFocused ? "#eef0fa" : "white",
+                            color: state.isSelected ? "white" : "#1c1917",
                           }),
-                          menu: (base) => ({ ...base, borderRadius: "0.5rem", overflow: "hidden", zIndex: 60 }),
+                          menu: (base) => ({ ...base, borderRadius: "1rem", overflow: "hidden", zIndex: 60, boxShadow: "0 16px 32px -12px rgb(28 25 23 / 0.25)" }),
                         }}
                       />
                     </div>
                   </div>
                   <div><label className={labelClass}>โรงเรียน</label><input value={form.school || ""} onChange={(e) => setField("school", e.target.value || null)} className={inputClass} /></div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <div><label className={labelClass}>โทรศัพท์</label><input value={form.phone || ""} onChange={(e) => setField("phone", e.target.value || null)} className={inputClass} /></div>
                     <div><label className={labelClass}>อีเมล</label><input type="email" value={form.email || ""} onChange={(e) => setField("email", e.target.value || null)} className={inputClass} /></div>
                   </div>
@@ -294,15 +320,8 @@ export default function UsersPage() {
                   </div>
                 </>
               )}
-              <div className="flex justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 rounded-lg border border-[var(--border)] text-sm font-medium text-[var(--text-secondary)] hover:bg-gray-50 transition-colors">ยกเลิก</button>
-                <button type="submit" disabled={saving} className="px-4 py-2 rounded-lg bg-[var(--primary)] text-white text-sm font-medium hover:bg-[var(--primary-hover)] transition-colors disabled:opacity-50">
-                  {saving ? "กำลังบันทึก..." : "บันทึก"}
-                </button>
-              </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

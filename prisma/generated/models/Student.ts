@@ -60,6 +60,9 @@ export type StudentMinAggregateOutputType = {
   parentRelation: string | null
   parentPhone: string | null
   parentEmail: string | null
+  intentStatus: $Enums.ConfirmationStatus | null
+  intentAt: Date | null
+  feeOption: $Enums.FeeOption | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -90,6 +93,9 @@ export type StudentMaxAggregateOutputType = {
   parentRelation: string | null
   parentPhone: string | null
   parentEmail: string | null
+  intentStatus: $Enums.ConfirmationStatus | null
+  intentAt: Date | null
+  feeOption: $Enums.FeeOption | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -120,6 +126,9 @@ export type StudentCountAggregateOutputType = {
   parentRelation: number
   parentPhone: number
   parentEmail: number
+  intentStatus: number
+  intentAt: number
+  feeOption: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -160,6 +169,9 @@ export type StudentMinAggregateInputType = {
   parentRelation?: true
   parentPhone?: true
   parentEmail?: true
+  intentStatus?: true
+  intentAt?: true
+  feeOption?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -190,6 +202,9 @@ export type StudentMaxAggregateInputType = {
   parentRelation?: true
   parentPhone?: true
   parentEmail?: true
+  intentStatus?: true
+  intentAt?: true
+  feeOption?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -220,6 +235,9 @@ export type StudentCountAggregateInputType = {
   parentRelation?: true
   parentPhone?: true
   parentEmail?: true
+  intentStatus?: true
+  intentAt?: true
+  feeOption?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -337,6 +355,9 @@ export type StudentGroupByOutputType = {
   parentRelation: string | null
   parentPhone: string | null
   parentEmail: string | null
+  intentStatus: $Enums.ConfirmationStatus
+  intentAt: Date | null
+  feeOption: $Enums.FeeOption | null
   createdAt: Date
   updatedAt: Date
   _count: StudentCountAggregateOutputType | null
@@ -390,6 +411,9 @@ export type StudentWhereInput = {
   parentRelation?: Prisma.StringNullableFilter<"Student"> | string | null
   parentPhone?: Prisma.StringNullableFilter<"Student"> | string | null
   parentEmail?: Prisma.StringNullableFilter<"Student"> | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFilter<"Student"> | $Enums.ConfirmationStatus
+  intentAt?: Prisma.DateTimeNullableFilter<"Student"> | Date | string | null
+  feeOption?: Prisma.EnumFeeOptionNullableFilter<"Student"> | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFilter<"Student"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Student"> | Date | string
   documents?: Prisma.DocumentListRelationFilter
@@ -426,6 +450,9 @@ export type StudentOrderByWithRelationInput = {
   parentRelation?: Prisma.SortOrderInput | Prisma.SortOrder
   parentPhone?: Prisma.SortOrderInput | Prisma.SortOrder
   parentEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  intentStatus?: Prisma.SortOrder
+  intentAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  feeOption?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   documents?: Prisma.DocumentOrderByRelationAggregateInput
@@ -465,6 +492,9 @@ export type StudentWhereUniqueInput = Prisma.AtLeast<{
   parentRelation?: Prisma.StringNullableFilter<"Student"> | string | null
   parentPhone?: Prisma.StringNullableFilter<"Student"> | string | null
   parentEmail?: Prisma.StringNullableFilter<"Student"> | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFilter<"Student"> | $Enums.ConfirmationStatus
+  intentAt?: Prisma.DateTimeNullableFilter<"Student"> | Date | string | null
+  feeOption?: Prisma.EnumFeeOptionNullableFilter<"Student"> | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFilter<"Student"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Student"> | Date | string
   documents?: Prisma.DocumentListRelationFilter
@@ -501,6 +531,9 @@ export type StudentOrderByWithAggregationInput = {
   parentRelation?: Prisma.SortOrderInput | Prisma.SortOrder
   parentPhone?: Prisma.SortOrderInput | Prisma.SortOrder
   parentEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  intentStatus?: Prisma.SortOrder
+  intentAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  feeOption?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.StudentCountOrderByAggregateInput
@@ -539,6 +572,9 @@ export type StudentScalarWhereWithAggregatesInput = {
   parentRelation?: Prisma.StringNullableWithAggregatesFilter<"Student"> | string | null
   parentPhone?: Prisma.StringNullableWithAggregatesFilter<"Student"> | string | null
   parentEmail?: Prisma.StringNullableWithAggregatesFilter<"Student"> | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusWithAggregatesFilter<"Student"> | $Enums.ConfirmationStatus
+  intentAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Student"> | Date | string | null
+  feeOption?: Prisma.EnumFeeOptionNullableWithAggregatesFilter<"Student"> | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Student"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Student"> | Date | string
 }
@@ -568,6 +604,9 @@ export type StudentCreateInput = {
   parentRelation?: string | null
   parentPhone?: string | null
   parentEmail?: string | null
+  intentStatus?: $Enums.ConfirmationStatus
+  intentAt?: Date | string | null
+  feeOption?: $Enums.FeeOption | null
   createdAt?: Date | string
   updatedAt?: Date | string
   documents?: Prisma.DocumentCreateNestedManyWithoutStudentInput
@@ -604,6 +643,9 @@ export type StudentUncheckedCreateInput = {
   parentRelation?: string | null
   parentPhone?: string | null
   parentEmail?: string | null
+  intentStatus?: $Enums.ConfirmationStatus
+  intentAt?: Date | string | null
+  feeOption?: $Enums.FeeOption | null
   createdAt?: Date | string
   updatedAt?: Date | string
   documents?: Prisma.DocumentUncheckedCreateNestedManyWithoutStudentInput
@@ -639,6 +681,9 @@ export type StudentUpdateInput = {
   parentRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFieldUpdateOperationsInput | $Enums.ConfirmationStatus
+  intentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  feeOption?: Prisma.NullableEnumFeeOptionFieldUpdateOperationsInput | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   documents?: Prisma.DocumentUpdateManyWithoutStudentNestedInput
@@ -675,6 +720,9 @@ export type StudentUncheckedUpdateInput = {
   parentRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFieldUpdateOperationsInput | $Enums.ConfirmationStatus
+  intentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  feeOption?: Prisma.NullableEnumFeeOptionFieldUpdateOperationsInput | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   documents?: Prisma.DocumentUncheckedUpdateManyWithoutStudentNestedInput
@@ -711,6 +759,9 @@ export type StudentCreateManyInput = {
   parentRelation?: string | null
   parentPhone?: string | null
   parentEmail?: string | null
+  intentStatus?: $Enums.ConfirmationStatus
+  intentAt?: Date | string | null
+  feeOption?: $Enums.FeeOption | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -740,6 +791,9 @@ export type StudentUpdateManyMutationInput = {
   parentRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFieldUpdateOperationsInput | $Enums.ConfirmationStatus
+  intentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  feeOption?: Prisma.NullableEnumFeeOptionFieldUpdateOperationsInput | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -770,6 +824,9 @@ export type StudentUncheckedUpdateManyInput = {
   parentRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFieldUpdateOperationsInput | $Enums.ConfirmationStatus
+  intentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  feeOption?: Prisma.NullableEnumFeeOptionFieldUpdateOperationsInput | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -800,6 +857,9 @@ export type StudentCountOrderByAggregateInput = {
   parentRelation?: Prisma.SortOrder
   parentPhone?: Prisma.SortOrder
   parentEmail?: Prisma.SortOrder
+  intentStatus?: Prisma.SortOrder
+  intentAt?: Prisma.SortOrder
+  feeOption?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -834,6 +894,9 @@ export type StudentMaxOrderByAggregateInput = {
   parentRelation?: Prisma.SortOrder
   parentPhone?: Prisma.SortOrder
   parentEmail?: Prisma.SortOrder
+  intentStatus?: Prisma.SortOrder
+  intentAt?: Prisma.SortOrder
+  feeOption?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -864,6 +927,9 @@ export type StudentMinOrderByAggregateInput = {
   parentRelation?: Prisma.SortOrder
   parentPhone?: Prisma.SortOrder
   parentEmail?: Prisma.SortOrder
+  intentStatus?: Prisma.SortOrder
+  intentAt?: Prisma.SortOrder
+  feeOption?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -883,6 +949,14 @@ export type NullableStringFieldUpdateOperationsInput = {
 
 export type NullableDateTimeFieldUpdateOperationsInput = {
   set?: Date | string | null
+}
+
+export type EnumConfirmationStatusFieldUpdateOperationsInput = {
+  set?: $Enums.ConfirmationStatus
+}
+
+export type NullableEnumFeeOptionFieldUpdateOperationsInput = {
+  set?: $Enums.FeeOption | null
 }
 
 export type StudentCreateNestedOneWithoutDocumentsInput = {
@@ -994,6 +1068,9 @@ export type StudentCreateWithoutDocumentsInput = {
   parentRelation?: string | null
   parentPhone?: string | null
   parentEmail?: string | null
+  intentStatus?: $Enums.ConfirmationStatus
+  intentAt?: Date | string | null
+  feeOption?: $Enums.FeeOption | null
   createdAt?: Date | string
   updatedAt?: Date | string
   documentReview?: Prisma.DocumentReviewCreateNestedOneWithoutStudentInput
@@ -1029,6 +1106,9 @@ export type StudentUncheckedCreateWithoutDocumentsInput = {
   parentRelation?: string | null
   parentPhone?: string | null
   parentEmail?: string | null
+  intentStatus?: $Enums.ConfirmationStatus
+  intentAt?: Date | string | null
+  feeOption?: $Enums.FeeOption | null
   createdAt?: Date | string
   updatedAt?: Date | string
   documentReview?: Prisma.DocumentReviewUncheckedCreateNestedOneWithoutStudentInput
@@ -1079,6 +1159,9 @@ export type StudentUpdateWithoutDocumentsInput = {
   parentRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFieldUpdateOperationsInput | $Enums.ConfirmationStatus
+  intentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  feeOption?: Prisma.NullableEnumFeeOptionFieldUpdateOperationsInput | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   documentReview?: Prisma.DocumentReviewUpdateOneWithoutStudentNestedInput
@@ -1114,6 +1197,9 @@ export type StudentUncheckedUpdateWithoutDocumentsInput = {
   parentRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFieldUpdateOperationsInput | $Enums.ConfirmationStatus
+  intentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  feeOption?: Prisma.NullableEnumFeeOptionFieldUpdateOperationsInput | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   documentReview?: Prisma.DocumentReviewUncheckedUpdateOneWithoutStudentNestedInput
@@ -1148,6 +1234,9 @@ export type StudentCreateWithoutDocumentReviewInput = {
   parentRelation?: string | null
   parentPhone?: string | null
   parentEmail?: string | null
+  intentStatus?: $Enums.ConfirmationStatus
+  intentAt?: Date | string | null
+  feeOption?: $Enums.FeeOption | null
   createdAt?: Date | string
   updatedAt?: Date | string
   documents?: Prisma.DocumentCreateNestedManyWithoutStudentInput
@@ -1183,6 +1272,9 @@ export type StudentUncheckedCreateWithoutDocumentReviewInput = {
   parentRelation?: string | null
   parentPhone?: string | null
   parentEmail?: string | null
+  intentStatus?: $Enums.ConfirmationStatus
+  intentAt?: Date | string | null
+  feeOption?: $Enums.FeeOption | null
   createdAt?: Date | string
   updatedAt?: Date | string
   documents?: Prisma.DocumentUncheckedCreateNestedManyWithoutStudentInput
@@ -1233,6 +1325,9 @@ export type StudentUpdateWithoutDocumentReviewInput = {
   parentRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFieldUpdateOperationsInput | $Enums.ConfirmationStatus
+  intentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  feeOption?: Prisma.NullableEnumFeeOptionFieldUpdateOperationsInput | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   documents?: Prisma.DocumentUpdateManyWithoutStudentNestedInput
@@ -1268,6 +1363,9 @@ export type StudentUncheckedUpdateWithoutDocumentReviewInput = {
   parentRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFieldUpdateOperationsInput | $Enums.ConfirmationStatus
+  intentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  feeOption?: Prisma.NullableEnumFeeOptionFieldUpdateOperationsInput | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   documents?: Prisma.DocumentUncheckedUpdateManyWithoutStudentNestedInput
@@ -1302,6 +1400,9 @@ export type StudentCreateWithoutExamEligibilityInput = {
   parentRelation?: string | null
   parentPhone?: string | null
   parentEmail?: string | null
+  intentStatus?: $Enums.ConfirmationStatus
+  intentAt?: Date | string | null
+  feeOption?: $Enums.FeeOption | null
   createdAt?: Date | string
   updatedAt?: Date | string
   documents?: Prisma.DocumentCreateNestedManyWithoutStudentInput
@@ -1337,6 +1438,9 @@ export type StudentUncheckedCreateWithoutExamEligibilityInput = {
   parentRelation?: string | null
   parentPhone?: string | null
   parentEmail?: string | null
+  intentStatus?: $Enums.ConfirmationStatus
+  intentAt?: Date | string | null
+  feeOption?: $Enums.FeeOption | null
   createdAt?: Date | string
   updatedAt?: Date | string
   documents?: Prisma.DocumentUncheckedCreateNestedManyWithoutStudentInput
@@ -1387,6 +1491,9 @@ export type StudentUpdateWithoutExamEligibilityInput = {
   parentRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFieldUpdateOperationsInput | $Enums.ConfirmationStatus
+  intentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  feeOption?: Prisma.NullableEnumFeeOptionFieldUpdateOperationsInput | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   documents?: Prisma.DocumentUpdateManyWithoutStudentNestedInput
@@ -1422,6 +1529,9 @@ export type StudentUncheckedUpdateWithoutExamEligibilityInput = {
   parentRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFieldUpdateOperationsInput | $Enums.ConfirmationStatus
+  intentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  feeOption?: Prisma.NullableEnumFeeOptionFieldUpdateOperationsInput | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   documents?: Prisma.DocumentUncheckedUpdateManyWithoutStudentNestedInput
@@ -1456,6 +1566,9 @@ export type StudentCreateWithoutExamRoomInput = {
   parentRelation?: string | null
   parentPhone?: string | null
   parentEmail?: string | null
+  intentStatus?: $Enums.ConfirmationStatus
+  intentAt?: Date | string | null
+  feeOption?: $Enums.FeeOption | null
   createdAt?: Date | string
   updatedAt?: Date | string
   documents?: Prisma.DocumentCreateNestedManyWithoutStudentInput
@@ -1491,6 +1604,9 @@ export type StudentUncheckedCreateWithoutExamRoomInput = {
   parentRelation?: string | null
   parentPhone?: string | null
   parentEmail?: string | null
+  intentStatus?: $Enums.ConfirmationStatus
+  intentAt?: Date | string | null
+  feeOption?: $Enums.FeeOption | null
   createdAt?: Date | string
   updatedAt?: Date | string
   documents?: Prisma.DocumentUncheckedCreateNestedManyWithoutStudentInput
@@ -1541,6 +1657,9 @@ export type StudentUpdateWithoutExamRoomInput = {
   parentRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFieldUpdateOperationsInput | $Enums.ConfirmationStatus
+  intentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  feeOption?: Prisma.NullableEnumFeeOptionFieldUpdateOperationsInput | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   documents?: Prisma.DocumentUpdateManyWithoutStudentNestedInput
@@ -1576,6 +1695,9 @@ export type StudentUncheckedUpdateWithoutExamRoomInput = {
   parentRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFieldUpdateOperationsInput | $Enums.ConfirmationStatus
+  intentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  feeOption?: Prisma.NullableEnumFeeOptionFieldUpdateOperationsInput | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   documents?: Prisma.DocumentUncheckedUpdateManyWithoutStudentNestedInput
@@ -1610,6 +1732,9 @@ export type StudentCreateWithoutExamResultInput = {
   parentRelation?: string | null
   parentPhone?: string | null
   parentEmail?: string | null
+  intentStatus?: $Enums.ConfirmationStatus
+  intentAt?: Date | string | null
+  feeOption?: $Enums.FeeOption | null
   createdAt?: Date | string
   updatedAt?: Date | string
   documents?: Prisma.DocumentCreateNestedManyWithoutStudentInput
@@ -1645,6 +1770,9 @@ export type StudentUncheckedCreateWithoutExamResultInput = {
   parentRelation?: string | null
   parentPhone?: string | null
   parentEmail?: string | null
+  intentStatus?: $Enums.ConfirmationStatus
+  intentAt?: Date | string | null
+  feeOption?: $Enums.FeeOption | null
   createdAt?: Date | string
   updatedAt?: Date | string
   documents?: Prisma.DocumentUncheckedCreateNestedManyWithoutStudentInput
@@ -1695,6 +1823,9 @@ export type StudentUpdateWithoutExamResultInput = {
   parentRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFieldUpdateOperationsInput | $Enums.ConfirmationStatus
+  intentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  feeOption?: Prisma.NullableEnumFeeOptionFieldUpdateOperationsInput | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   documents?: Prisma.DocumentUpdateManyWithoutStudentNestedInput
@@ -1730,6 +1861,9 @@ export type StudentUncheckedUpdateWithoutExamResultInput = {
   parentRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFieldUpdateOperationsInput | $Enums.ConfirmationStatus
+  intentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  feeOption?: Prisma.NullableEnumFeeOptionFieldUpdateOperationsInput | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   documents?: Prisma.DocumentUncheckedUpdateManyWithoutStudentNestedInput
@@ -1764,6 +1898,9 @@ export type StudentCreateWithoutEnrollmentInput = {
   parentRelation?: string | null
   parentPhone?: string | null
   parentEmail?: string | null
+  intentStatus?: $Enums.ConfirmationStatus
+  intentAt?: Date | string | null
+  feeOption?: $Enums.FeeOption | null
   createdAt?: Date | string
   updatedAt?: Date | string
   documents?: Prisma.DocumentCreateNestedManyWithoutStudentInput
@@ -1799,6 +1936,9 @@ export type StudentUncheckedCreateWithoutEnrollmentInput = {
   parentRelation?: string | null
   parentPhone?: string | null
   parentEmail?: string | null
+  intentStatus?: $Enums.ConfirmationStatus
+  intentAt?: Date | string | null
+  feeOption?: $Enums.FeeOption | null
   createdAt?: Date | string
   updatedAt?: Date | string
   documents?: Prisma.DocumentUncheckedCreateNestedManyWithoutStudentInput
@@ -1849,6 +1989,9 @@ export type StudentUpdateWithoutEnrollmentInput = {
   parentRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFieldUpdateOperationsInput | $Enums.ConfirmationStatus
+  intentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  feeOption?: Prisma.NullableEnumFeeOptionFieldUpdateOperationsInput | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   documents?: Prisma.DocumentUpdateManyWithoutStudentNestedInput
@@ -1884,6 +2027,9 @@ export type StudentUncheckedUpdateWithoutEnrollmentInput = {
   parentRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parentEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  intentStatus?: Prisma.EnumConfirmationStatusFieldUpdateOperationsInput | $Enums.ConfirmationStatus
+  intentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  feeOption?: Prisma.NullableEnumFeeOptionFieldUpdateOperationsInput | $Enums.FeeOption | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   documents?: Prisma.DocumentUncheckedUpdateManyWithoutStudentNestedInput
@@ -1950,6 +2096,9 @@ export type StudentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   parentRelation?: boolean
   parentPhone?: boolean
   parentEmail?: boolean
+  intentStatus?: boolean
+  intentAt?: boolean
+  feeOption?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   documents?: boolean | Prisma.Student$documentsArgs<ExtArgs>
@@ -1987,6 +2136,9 @@ export type StudentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   parentRelation?: boolean
   parentPhone?: boolean
   parentEmail?: boolean
+  intentStatus?: boolean
+  intentAt?: boolean
+  feeOption?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["student"]>
@@ -2017,6 +2169,9 @@ export type StudentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   parentRelation?: boolean
   parentPhone?: boolean
   parentEmail?: boolean
+  intentStatus?: boolean
+  intentAt?: boolean
+  feeOption?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["student"]>
@@ -2047,11 +2202,14 @@ export type StudentSelectScalar = {
   parentRelation?: boolean
   parentPhone?: boolean
   parentEmail?: boolean
+  intentStatus?: boolean
+  intentAt?: boolean
+  feeOption?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type StudentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "nationalId" | "examId" | "prefix" | "firstName" | "lastName" | "dateOfBirth" | "school" | "province" | "phone" | "email" | "addressNo" | "moo" | "road" | "soi" | "village" | "subDistrict" | "district" | "addressProvince" | "postalCode" | "homePhone" | "parentName" | "parentRelation" | "parentPhone" | "parentEmail" | "createdAt" | "updatedAt", ExtArgs["result"]["student"]>
+export type StudentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "nationalId" | "examId" | "prefix" | "firstName" | "lastName" | "dateOfBirth" | "school" | "province" | "phone" | "email" | "addressNo" | "moo" | "road" | "soi" | "village" | "subDistrict" | "district" | "addressProvince" | "postalCode" | "homePhone" | "parentName" | "parentRelation" | "parentPhone" | "parentEmail" | "intentStatus" | "intentAt" | "feeOption" | "createdAt" | "updatedAt", ExtArgs["result"]["student"]>
 export type StudentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   documents?: boolean | Prisma.Student$documentsArgs<ExtArgs>
   documentReview?: boolean | Prisma.Student$documentReviewArgs<ExtArgs>
@@ -2100,6 +2258,9 @@ export type $StudentPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     parentRelation: string | null
     parentPhone: string | null
     parentEmail: string | null
+    intentStatus: $Enums.ConfirmationStatus
+    intentAt: Date | null
+    feeOption: $Enums.FeeOption | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["student"]>
@@ -2556,6 +2717,9 @@ export interface StudentFieldRefs {
   readonly parentRelation: Prisma.FieldRef<"Student", 'String'>
   readonly parentPhone: Prisma.FieldRef<"Student", 'String'>
   readonly parentEmail: Prisma.FieldRef<"Student", 'String'>
+  readonly intentStatus: Prisma.FieldRef<"Student", 'ConfirmationStatus'>
+  readonly intentAt: Prisma.FieldRef<"Student", 'DateTime'>
+  readonly feeOption: Prisma.FieldRef<"Student", 'FeeOption'>
   readonly createdAt: Prisma.FieldRef<"Student", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Student", 'DateTime'>
 }

@@ -1,13 +1,12 @@
-import { cn } from "@/lib/utils";
+type BadgeVariant = "pending" | "success" | "danger" | "info" | "warning" | "muted";
 
-type BadgeVariant = "pending" | "success" | "danger" | "info" | "warning";
-
-const variantStyles: Record<BadgeVariant, string> = {
-  pending: "bg-[var(--warning-light)] text-amber-700",
-  success: "bg-[var(--primary-light)] text-green-700",
-  danger: "bg-[var(--danger-light)] text-red-700",
-  info: "bg-[var(--secondary-light)] text-blue-700",
-  warning: "bg-[var(--warning-light)] text-amber-700",
+const variantClass: Record<BadgeVariant, string> = {
+  pending: "badge",
+  success: "badge badge-success",
+  danger: "badge badge-danger",
+  info: "badge badge-info",
+  warning: "badge badge-warning",
+  muted: "badge badge-muted",
 };
 
 const statusMap: Record<string, { label: string; variant: BadgeVariant }> = {
@@ -23,11 +22,8 @@ const statusMap: Record<string, { label: string; variant: BadgeVariant }> = {
   WAIVED: { label: "สละสิทธิ์", variant: "danger" },
 };
 
-export function StatusBadge({ status }: { status: string }) {
-  const config = statusMap[status] || { label: status, variant: "pending" as BadgeVariant };
-  return (
-    <span className={cn("inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium", variantStyles[config.variant])}>
-      {config.label}
-    </span>
-  );
+/** Status pill. Pass `label` + `variant` to show something that is not a known status. */
+export function StatusBadge({ status, label, variant }: { status?: string; label?: string; variant?: BadgeVariant }) {
+  const config = (status && statusMap[status]) || { label: label ?? status ?? "-", variant: variant ?? "pending" };
+  return <span className={variantClass[variant ?? config.variant]}>{label ?? config.label}</span>;
 }

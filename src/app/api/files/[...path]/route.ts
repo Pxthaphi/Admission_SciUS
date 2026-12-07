@@ -1,6 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase";
+import { readFile } from "node:fs/promises";
+import nodePath from "node:path";
+
+const contentTypeMap: Record<string, string> = {
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+};
+
+/**
+ * Local development only: when LOCAL_FILES_DIR is set (in .env.local), files are read from
+ * that folder before trying Supabase, so a local test database can point at mock documents.
+ */
+async function readLocalFile(filePath: string) {
+  const dir = process.env.LOCAL_FILES_DIR;
+  if (!dir || process.env.NODE_ENV === "production") return null;
+  const root = nodePath.resolve(dir);
+  const full = nodePath.resolve(root, filePath);
+  if (!full.startsWith(root + nodePath.sep)) return null;
+  try {
+    return await readFile(full);
+  } catch {
+    return null;
+  }
+}
 
 export async function GET(
   req: NextRequest,
@@ -15,6 +42,15 @@ export async function GET(
   const { path } = await params;
   const filePath = path.join("/");
 
+  const ext = filePath.split(".").pop()?.toLowerCase() || "";
+  const headers = {
+    "Content-Type": contentTypeMap[ext] || "application/octet-stream",
+    "Cache-Control": "private, max-age=3600",
+  };
+
+  const local = await readLocalFile(filePath);
+  if (local) return new NextResponse(new Uint8Array(local), { headers });
+
   const { data, error } = await supabaseAdmin.storage
     .from("admission")
     .download(filePath);
@@ -23,19 +59,5 @@ export async function GET(
     return NextResponse.json({ error: "File not found" }, { status: 404 });
   }
 
-  const ext = filePath.split(".").pop()?.toLowerCase() || "";
-  const contentTypeMap: Record<string, string> = {
-    pdf: "application/pdf",
-    jpg: "image/jpeg",
-    jpeg: "image/jpeg",
-    png: "image/png",
-    webp: "image/webp",
-  };
-
-  return new NextResponse(data, {
-    headers: {
-      "Content-Type": contentTypeMap[ext] || "application/octet-stream",
-      "Cache-Control": "private, max-age=3600",
-    },
-  });
+  return new NextResponse(data, { headers });
 }

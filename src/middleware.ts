@@ -12,7 +12,7 @@ export default auth((req) => {
   // Public routes
   if (pathname === "/" || pathname === "/login") {
     if (isLoggedIn && pathname === "/login") {
-      const redirectUrl = role === "student" ? "/student/profile" : "/admin/dashboard";
+      const redirectUrl = role === "student" ? "/student" : "/admin/dashboard";
       return NextResponse.redirect(new URL(redirectUrl, req.url));
     }
     return NextResponse.next();
@@ -28,7 +28,7 @@ export default auth((req) => {
 
   // Admin routes
   if (pathname.startsWith("/admin") && role === "student") {
-    return NextResponse.redirect(new URL("/student/profile", req.url));
+    return NextResponse.redirect(new URL("/student", req.url));
   }
 
   // Student routes

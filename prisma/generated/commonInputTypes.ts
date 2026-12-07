@@ -142,6 +142,20 @@ export type DateTimeNullableFilter<$PrismaModel = never> = {
   not?: Prisma.NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
 }
 
+export type EnumConfirmationStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ConfirmationStatus | Prisma.EnumConfirmationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ConfirmationStatus[] | Prisma.ListEnumConfirmationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ConfirmationStatus[] | Prisma.ListEnumConfirmationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumConfirmationStatusFilter<$PrismaModel> | $Enums.ConfirmationStatus
+}
+
+export type EnumFeeOptionNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.FeeOption | Prisma.EnumFeeOptionFieldRefInput<$PrismaModel> | null
+  in?: $Enums.FeeOption[] | Prisma.ListEnumFeeOptionFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.FeeOption[] | Prisma.ListEnumFeeOptionFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumFeeOptionNullableFilter<$PrismaModel> | $Enums.FeeOption | null
+}
+
 export type SortOrderInput = {
   sort: Prisma.SortOrder
   nulls?: Prisma.NullsOrder
@@ -177,6 +191,26 @@ export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedDateTimeNullableFilter<$PrismaModel>
   _max?: Prisma.NestedDateTimeNullableFilter<$PrismaModel>
+}
+
+export type EnumConfirmationStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ConfirmationStatus | Prisma.EnumConfirmationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ConfirmationStatus[] | Prisma.ListEnumConfirmationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ConfirmationStatus[] | Prisma.ListEnumConfirmationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumConfirmationStatusWithAggregatesFilter<$PrismaModel> | $Enums.ConfirmationStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumConfirmationStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumConfirmationStatusFilter<$PrismaModel>
+}
+
+export type EnumFeeOptionNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FeeOption | Prisma.EnumFeeOptionFieldRefInput<$PrismaModel> | null
+  in?: $Enums.FeeOption[] | Prisma.ListEnumFeeOptionFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.FeeOption[] | Prisma.ListEnumFeeOptionFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumFeeOptionNullableWithAggregatesFilter<$PrismaModel> | $Enums.FeeOption | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFeeOptionNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFeeOptionNullableFilter<$PrismaModel>
 }
 
 export type EnumDocumentTypeFilter<$PrismaModel = never> = {
@@ -272,23 +306,6 @@ export type EnumExamResultStatusWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumExamResultStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumExamResultStatusFilter<$PrismaModel>
-}
-
-export type EnumConfirmationStatusFilter<$PrismaModel = never> = {
-  equals?: $Enums.ConfirmationStatus | Prisma.EnumConfirmationStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.ConfirmationStatus[] | Prisma.ListEnumConfirmationStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.ConfirmationStatus[] | Prisma.ListEnumConfirmationStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumConfirmationStatusFilter<$PrismaModel> | $Enums.ConfirmationStatus
-}
-
-export type EnumConfirmationStatusWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.ConfirmationStatus | Prisma.EnumConfirmationStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.ConfirmationStatus[] | Prisma.ListEnumConfirmationStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.ConfirmationStatus[] | Prisma.ListEnumConfirmationStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumConfirmationStatusWithAggregatesFilter<$PrismaModel> | $Enums.ConfirmationStatus
-  _count?: Prisma.NestedIntFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumConfirmationStatusFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumConfirmationStatusFilter<$PrismaModel>
 }
 
 export type JsonNullableFilter<$PrismaModel = never> =
@@ -478,6 +495,20 @@ export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
   not?: Prisma.NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
 }
 
+export type NestedEnumConfirmationStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ConfirmationStatus | Prisma.EnumConfirmationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ConfirmationStatus[] | Prisma.ListEnumConfirmationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ConfirmationStatus[] | Prisma.ListEnumConfirmationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumConfirmationStatusFilter<$PrismaModel> | $Enums.ConfirmationStatus
+}
+
+export type NestedEnumFeeOptionNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.FeeOption | Prisma.EnumFeeOptionFieldRefInput<$PrismaModel> | null
+  in?: $Enums.FeeOption[] | Prisma.ListEnumFeeOptionFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.FeeOption[] | Prisma.ListEnumFeeOptionFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumFeeOptionNullableFilter<$PrismaModel> | $Enums.FeeOption | null
+}
+
 export type NestedStringNullableWithAggregatesFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel> | null
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel> | null
@@ -518,6 +549,26 @@ export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedDateTimeNullableFilter<$PrismaModel>
   _max?: Prisma.NestedDateTimeNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumConfirmationStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ConfirmationStatus | Prisma.EnumConfirmationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ConfirmationStatus[] | Prisma.ListEnumConfirmationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ConfirmationStatus[] | Prisma.ListEnumConfirmationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumConfirmationStatusWithAggregatesFilter<$PrismaModel> | $Enums.ConfirmationStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumConfirmationStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumConfirmationStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumFeeOptionNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FeeOption | Prisma.EnumFeeOptionFieldRefInput<$PrismaModel> | null
+  in?: $Enums.FeeOption[] | Prisma.ListEnumFeeOptionFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.FeeOption[] | Prisma.ListEnumFeeOptionFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumFeeOptionNullableWithAggregatesFilter<$PrismaModel> | $Enums.FeeOption | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFeeOptionNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFeeOptionNullableFilter<$PrismaModel>
 }
 
 export type NestedEnumDocumentTypeFilter<$PrismaModel = never> = {
@@ -613,23 +664,6 @@ export type NestedEnumExamResultStatusWithAggregatesFilter<$PrismaModel = never>
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumExamResultStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumExamResultStatusFilter<$PrismaModel>
-}
-
-export type NestedEnumConfirmationStatusFilter<$PrismaModel = never> = {
-  equals?: $Enums.ConfirmationStatus | Prisma.EnumConfirmationStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.ConfirmationStatus[] | Prisma.ListEnumConfirmationStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.ConfirmationStatus[] | Prisma.ListEnumConfirmationStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumConfirmationStatusFilter<$PrismaModel> | $Enums.ConfirmationStatus
-}
-
-export type NestedEnumConfirmationStatusWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.ConfirmationStatus | Prisma.EnumConfirmationStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.ConfirmationStatus[] | Prisma.ListEnumConfirmationStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.ConfirmationStatus[] | Prisma.ListEnumConfirmationStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumConfirmationStatusWithAggregatesFilter<$PrismaModel> | $Enums.ConfirmationStatus
-  _count?: Prisma.NestedIntFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumConfirmationStatusFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumConfirmationStatusFilter<$PrismaModel>
 }
 
 export type NestedJsonNullableFilter<$PrismaModel = never> =

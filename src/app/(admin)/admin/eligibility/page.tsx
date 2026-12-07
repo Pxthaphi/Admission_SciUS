@@ -6,6 +6,7 @@ import { DataTable } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { StatusChangeModal } from "@/components/shared/status-change-modal";
 import { CheckCircle, XCircle, Pencil } from "lucide-react";
+import { PageHeader, PageLoader, Remark } from "@/components/admin/ui";
 import Swal from "sweetalert2";
 import { toast } from "sonner";
 import { ExportButtons } from "@/components/shared/export-buttons";
@@ -24,9 +25,9 @@ type EligibilityRow = {
 };
 
 const eligibilityStatusOptions = [
-  { value: "PENDING", label: "รอตรวจสอบ", color: "bg-amber-500" },
-  { value: "ELIGIBLE", label: "มีสิทธิ์สอบ", color: "bg-emerald-500" },
-  { value: "INELIGIBLE", label: "ไม่มีสิทธิ์สอบ", color: "bg-red-500" },
+  { value: "PENDING", label: "รอตรวจสอบ", color: "bg-stone-400" },
+  { value: "ELIGIBLE", label: "มีสิทธิ์สอบ", color: "bg-ci-green-500" },
+  { value: "INELIGIBLE", label: "ไม่มีสิทธิ์สอบ", color: "bg-ci-orange-500" },
 ];
 
 export default function EligibilityPage() {
@@ -68,7 +69,7 @@ export default function EligibilityPage() {
       text: `จะเปลี่ยนสถานะ ${pendingRows.length} รายการที่รอตรวจสอบเป็น "${label}"`,
       icon: "question",
       showCancelButton: true,
-      confirmButtonColor: newStatus === "ELIGIBLE" ? "var(--primary)" : "var(--danger)",
+      ...(newStatus === "INELIGIBLE" && { confirmButtonColor: "#d8441a" }),
       cancelButtonText: "ยกเลิก",
       confirmButtonText: "ยืนยัน",
     });
@@ -97,11 +98,7 @@ export default function EligibilityPage() {
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
           <StatusBadge status={row.original.status} />
-          {row.original.remark && (
-            <span className="text-[10px] text-orange-500 max-w-[120px] truncate" title={row.original.remark}>
-              ({row.original.remark})
-            </span>
-          )}
+          <Remark text={row.original.remark} />
         </div>
       ),
     },
@@ -110,11 +107,8 @@ export default function EligibilityPage() {
       cell: ({ row }) => {
         if (isViewer) return null;
         return (
-          <button
-            onClick={() => setStatusModalRow(row.original)}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-[var(--text-secondary)] hover:bg-gray-200 transition-colors"
-          >
-            <Pencil className="w-3 h-3" />
+          <button type="button" onClick={() => setStatusModalRow(row.original)} className="btn btn-sm">
+            <Pencil />
             เปลี่ยนสถานะ
           </button>
         );
@@ -122,29 +116,31 @@ export default function EligibilityPage() {
     },
   ];
 
-  if (loading) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" /></div>;
+  if (loading) return <PageLoader />;
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-semibold text-[var(--text-primary)]">จัดการสิทธิ์สอบ</h1>
-          <p className="text-xs text-[var(--text-secondary)] mt-1">แสดงเฉพาะนักเรียนที่เอกสารผ่านการตรวจสอบแล้ว</p>
-        </div>
-        <div className="flex gap-2">
-          <ExportButtons page="eligibility" />
-          {!isViewer && (
-            <>
-              <button onClick={() => handleBatchUpdate("ELIGIBLE")} className="flex items-center gap-1.5 px-3 py-2 bg-[var(--primary)] text-white rounded-lg text-xs font-medium hover:bg-[var(--primary-hover)] transition-colors">
-                <CheckCircle className="w-3.5 h-3.5" />อนุมัติทั้งหมดที่รอ
-              </button>
-              <button onClick={() => handleBatchUpdate("INELIGIBLE")} className="flex items-center gap-1.5 px-3 py-2 bg-[var(--danger)] text-white rounded-lg text-xs font-medium hover:opacity-90 transition-colors">
-                <XCircle className="w-3.5 h-3.5" />ไม่อนุมัติทั้งหมดที่รอ
-              </button>
-            </>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="จัดการสิทธิ์สอบ"
+        description="แสดงเฉพาะนักเรียนที่เอกสารผ่านการตรวจสอบแล้ว"
+        actions={
+          <>
+            <ExportButtons page="eligibility" />
+            {!isViewer && (
+              <>
+                <button type="button" onClick={() => handleBatchUpdate("INELIGIBLE")} className="btn btn-sm btn-danger">
+                  <XCircle />
+                  ไม่อนุมัติทั้งหมดที่รอ
+                </button>
+                <button type="button" onClick={() => handleBatchUpdate("ELIGIBLE")} className="btn btn-sm btn-success">
+                  <CheckCircle />
+                  อนุมัติทั้งหมดที่รอ
+                </button>
+              </>
+            )}
+          </>
+        }
+      />
       <DataTable columns={columns} data={data} searchPlaceholder="ค้นหาเลขผู้สอบ, ชื่อ, โรงเรียน..." />
 
       {statusModalRow && (

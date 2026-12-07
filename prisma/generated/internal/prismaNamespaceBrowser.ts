@@ -119,6 +119,9 @@ export const StudentScalarFieldEnum = {
   parentRelation: 'parentRelation',
   parentPhone: 'parentPhone',
   parentEmail: 'parentEmail',
+  intentStatus: 'intentStatus',
+  intentAt: 'intentAt',
+  feeOption: 'feeOption',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

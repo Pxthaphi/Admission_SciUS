@@ -1306,6 +1306,9 @@ export const StudentScalarFieldEnum = {
   parentRelation: 'parentRelation',
   parentPhone: 'parentPhone',
   parentEmail: 'parentEmail',
+  intentStatus: 'intentStatus',
+  intentAt: 'intentAt',
+  feeOption: 'feeOption',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1538,6 +1541,34 @@ export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
 
 
 /**
+ * Reference to a field of type 'ConfirmationStatus'
+ */
+export type EnumConfirmationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ConfirmationStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ConfirmationStatus[]'
+ */
+export type ListEnumConfirmationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ConfirmationStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'FeeOption'
+ */
+export type EnumFeeOptionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FeeOption'>
+    
+
+
+/**
+ * Reference to a field of type 'FeeOption[]'
+ */
+export type ListEnumFeeOptionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FeeOption[]'>
+    
+
+
+/**
  * Reference to a field of type 'DocumentType'
  */
 export type EnumDocumentTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DocumentType'>
@@ -1590,20 +1621,6 @@ export type EnumExamResultStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
  * Reference to a field of type 'ExamResultStatus[]'
  */
 export type ListEnumExamResultStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ExamResultStatus[]'>
-    
-
-
-/**
- * Reference to a field of type 'ConfirmationStatus'
- */
-export type EnumConfirmationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ConfirmationStatus'>
-    
-
-
-/**
- * Reference to a field of type 'ConfirmationStatus[]'
- */
-export type ListEnumConfirmationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ConfirmationStatus[]'>
     
 
 

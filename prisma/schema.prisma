@@ -16,8 +16,10 @@ enum AdminRole {
 }
 
 enum DocumentType {
-  INTENT_CONFIRM
-  FEE_PAYMENT
+  INTENT_CONFIRM // legacy: signed intent form (confirming now needs no upload)
+  INTENT_WAIVE   // waiver letter, required to give up the right to sit round 2
+  FEE_PAYMENT    // bank transfer slip / receipt for the round-2 exam fee
+  FEE_EXEMPT     // school's letter asking to waive the exam fee
   ENROLLMENT_CONFIRM
   ENROLLMENT_CONTRACT
   SCHOOL_TRANSFER
@@ -40,6 +42,11 @@ enum ExamResultStatus {
   FAILED
   PASSED_PRIMARY
   PASSED_RESERVE
+}
+
+enum FeeOption {
+  PAY
+  EXEMPT
 }
 
 enum ConfirmationStatus {
@@ -95,6 +102,11 @@ model Student {
   parentRelation String?  // ความสัมพันธ์
   parentPhone    String?  // เบอร์โทรผู้ปกครอง
   parentEmail    String?  // อีเมลผู้ปกครอง
+
+  // ยืนยันสิทธิ์เข้าสอบรอบสอง และค่าธรรมเนียม
+  intentStatus ConfirmationStatus @default(PENDING) // CONFIRMED = กดยืนยัน, WAIVED = สละสิทธิ์ (ต้องแนบ INTENT_WAIVE)
+  intentAt     DateTime?
+  feeOption    FeeOption?                           // PAY = แนบสลิป (FEE_PAYMENT), EXEMPT = ขอยกเว้น (FEE_EXEMPT)
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
