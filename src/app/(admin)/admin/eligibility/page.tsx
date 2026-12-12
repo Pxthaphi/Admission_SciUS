@@ -89,7 +89,7 @@ export default function EligibilityPage() {
   };
 
   const columns: ColumnDef<EligibilityRow>[] = [
-    { accessorKey: "examId", header: "เลขผู้สอบ" },
+    { accessorKey: "examId", header: "เลขประจำตัวสอบ" },
     { header: "ชื่อ-สกุล", cell: ({ row }) => `${row.original.firstName} ${row.original.lastName}` },
     { accessorKey: "school", header: "โรงเรียน" },
     { accessorKey: "province", header: "จังหวัด" },
@@ -141,7 +141,7 @@ export default function EligibilityPage() {
           </>
         }
       />
-      <DataTable columns={columns} data={data} searchPlaceholder="ค้นหาเลขผู้สอบ, ชื่อ, โรงเรียน..." />
+      <DataTable columns={columns} data={data} searchPlaceholder="ค้นหาเลขประจำตัวสอบ, ชื่อ, โรงเรียน..." />
 
       {statusModalRow && (
         <StatusChangeModal

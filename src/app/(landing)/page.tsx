@@ -242,7 +242,7 @@ export default function LandingPage() {
       <footer className="border-t border-stone-200 bg-white">
         <div className="mx-auto max-w-6xl px-4 py-8 text-center">
           <p className="text-sm leading-relaxed text-stone-500">
-            ระบบจัดการรับสมัครนักเรียนเข้าเป็นนักเรียนชั้นมัธยมศึกษาปีที่ 4 โครงการ วมว. - ม.ทักษิณ
+            ระบบสมัครสอบคัดเลือกนักเรียนเข้าเป็นนักเรียนชั้นมัธยมศึกษาปีที่ 4 โครงการ วมว. - ม.ทักษิณ คู่ศูนย์โรงเรียนป่าพะยอมพิทยาคม
           </p>
           <p className="mt-1 text-xs text-stone-400">
             พัฒนาระบบโดย อาจารย์ณัฐสิทธิ์ อุ่นแก้ว อาจารย์ประจำโครงการ วมว. - ม.ทักษิณ

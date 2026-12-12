@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Swal from "sweetalert2";
 import { toast } from "sonner";
-import { AlertTriangle, Ban, CalendarClock, CheckCircle2, CircleSlash, Clock, Trophy } from "lucide-react";
+import { AlertTriangle, Ban, CalendarClock, CheckCircle2, CircleSlash, Clock, PenLine, Trophy } from "lucide-react";
 import { Banner, Chip, FileSlot, LoadError, PageHeading, dangerButton, panel, primaryButton, quietButton, type Tone } from "@/components/student/ui";
 import { cn } from "@/lib/utils";
+import { ENROLLMENT_DOC_LABELS, ENROLLMENT_DOC_TYPES, IN_PERSON_ENROLLMENT_FORMS } from "@/lib/enrollment-docs";
 
 type EnrollmentData = {
   allowed: boolean;
@@ -31,11 +32,12 @@ type EnrollmentData = {
   reserveQueueMessage: string | null;
 };
 
-const ENROLL_DOCS: { type: string; label: string; hint: string }[] = [
-  { type: "ENROLLMENT_CONFIRM", label: "หนังสือยืนยันสิทธิ์เข้าเป็นนักเรียน ม.4", hint: "ถ่ายรูปหรือสแกนให้เห็นครบทุกหน้า" },
-  { type: "ENROLLMENT_CONTRACT", label: "หนังสือสัญญามอบตัว โครงการ วมว.", hint: "ถ่ายรูปหรือสแกนให้เห็นครบทุกหน้า" },
-  { type: "SCHOOL_TRANSFER", label: "หนังสือมอบตัว ร.ร.ป่าพะยอมพิทยาคม", hint: "ถ่ายรูปหรือสแกนให้เห็นครบทุกหน้า" },
-];
+// The same one letter whether the student confirms or gives up the place
+const ENROLL_DOCS = ENROLLMENT_DOC_TYPES.map((type) => ({
+  type,
+  label: ENROLLMENT_DOC_LABELS[type],
+  hint: "ถ่ายรูปหรือสแกนให้เห็นครบทุกหน้า",
+}));
 
 const CONFIRMATION: Record<string, { tone: Tone; text: string }> = {
   PENDING: { tone: "warning", text: "ยังไม่ได้ยืนยันสิทธิ์" },
@@ -149,7 +151,7 @@ export default function StudentEnrollmentPage() {
     );
   }
 
-  const docs = data.confirmationStatus === "WAIVED" ? ENROLL_DOCS.slice(0, 1) : ENROLL_DOCS;
+  const docs = ENROLL_DOCS;
   const uploaded = data.documents.filter((d) => docs.some((x) => x.type === d.type)).length;
   const canConfirm = data.periodStatus === "open" && data.confirmationStatus === "PENDING" && data.canConfirmReserve;
   const revision = data.documentReviewStatus === "REVISION" ? data.revisionDocTypes : [];
@@ -211,8 +213,8 @@ export default function StudentEnrollmentPage() {
 
         {canConfirm && (
           <div className="mt-6 border-t border-stone-200 pt-6">
-            <p className="font-bold text-stone-900">ต้องการเข้าเป็นนักเรียนโครงการหรือไม่</p>
-            <p className="mt-1 text-sm text-stone-500">เมื่อยืนยันแล้ว ส่งเอกสารมอบตัวด้านล่างได้ทันที</p>
+            <p className="font-bold text-stone-900">ต้องการเข้าเป็นนักเรียนโครงการ วมว. - ม.ทักษิณ หรือไม่</p>
+            <p className="mt-1 text-sm text-stone-500">ยืนยันหรือสละสิทธิ์แล้ว แนบหนังสือยืนยันสิทธิ์ด้านล่างได้ทันที</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <button type="button" disabled={busy} onClick={() => handleConfirm("CONFIRMED")} className={primaryButton}>
                 <CheckCircle2 aria-hidden className="h-5 w-5" />
@@ -259,6 +261,16 @@ export default function StudentEnrollmentPage() {
               />
             ))}
           </div>
+
+          {data.confirmationStatus === "CONFIRMED" && (
+            <div className="mt-5 flex gap-3 rounded-2xl bg-stone-50 p-4">
+              <PenLine aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-stone-500" />
+              <div className="text-sm text-stone-600">
+                <p className="font-bold text-stone-900">ไม่ต้องแนบเอกสารอื่น</p>
+                <p className="mt-1">{IN_PERSON_ENROLLMENT_FORMS.join(" และ ")} กรอกที่โรงเรียนในวันมอบตัว</p>
+              </div>
+            </div>
+          )}
         </section>
       )}
     </div>

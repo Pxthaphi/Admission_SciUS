@@ -1,14 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/shared/data-table";
-import { Save, Trash2, Shuffle } from "lucide-react";
+import { Save, Trash2, Shuffle, FileUp } from "lucide-react";
 import { PageHeader, PageLoader } from "@/components/admin/ui";
 import Swal from "sweetalert2";
 import { toast } from "sonner";
 import { ExportButtons } from "@/components/shared/export-buttons";
 import { useIsViewer } from "@/hooks/use-is-viewer";
+import { ImportModal } from "@/components/admin/import-modal";
+
+type Change = { roomNumber?: string; seatNumber?: string };
+
+/** Live page state the cells read through `table.options.meta`, so `columns` can stay stable. */
+type RoomMeta = {
+  changes: Record<number, Change>;
+  setChange: (id: number, change: Change) => void;
+  save: (id: number) => void;
+  remove: (row: RoomRow) => void;
+  isViewer: boolean;
+};
 
 type RoomRow = {
   id: number;
@@ -26,7 +38,8 @@ export default function ExamRoomsPage() {
   const isViewer = useIsViewer();
   const [data, setData] = useState<RoomRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [changes, setChanges] = useState<Record<number, { roomNumber?: string; seatNumber?: string }>>({});
+  const [changes, setChanges] = useState<Record<number, Change>>({});
+  const [importOpen, setImportOpen] = useState(false);
 
   const fetchData = () => {
     setLoading(true);
@@ -111,45 +124,70 @@ export default function ExamRoomsPage() {
     fetchData();
   };
 
-  const columns: ColumnDef<RoomRow>[] = [
-    { accessorKey: "examId", header: "เลขผู้สอบ" },
-    { header: "ชื่อ-สกุล", cell: ({ row }) => `${row.original.firstName} ${row.original.lastName}` },
+  const meta: RoomMeta = {
+    changes,
+    setChange: (id, change) => setChanges((p) => ({ ...p, [id]: { ...p[id], ...change } })),
+    save: handleSave,
+    remove: handleDelete,
+    isViewer,
+  };
+
+  // Stable across renders: if the cell functions changed identity on every keystroke, the inputs
+  // would remount and lose focus after each character typed.
+  const columns = useMemo<ColumnDef<RoomRow>[]>(() => [
+    { accessorKey: "examId", header: "เลขประจำตัวสอบ" },
+    { id: "name", accessorFn: (r) => `${r.firstName} ${r.lastName}`, header: "ชื่อ-สกุล" },
     { accessorKey: "school", header: "โรงเรียน" },
     { accessorKey: "province", header: "จังหวัด" },
     {
+      id: "roomNumber",
+      accessorKey: "roomNumber",
       header: "ห้องสอบ",
-      cell: ({ row }) => (
-        <input
-          value={changes[row.original.id]?.roomNumber ?? row.original.roomNumber}
-          onChange={(e) => setChanges((p) => ({ ...p, [row.original.id]: { ...p[row.original.id], roomNumber: e.target.value } }))}
-          className="field field-xs w-24 tabular-nums"
-          placeholder="ห้อง"
-          aria-label={`ห้องสอบของ ${row.original.firstName}`}
-          readOnly={isViewer}
-        />
-      ),
+      cell: ({ row, table }) => {
+        const m = table.options.meta as RoomMeta;
+        const r = row.original;
+        return (
+          <input
+            value={m.changes[r.id]?.roomNumber ?? r.roomNumber}
+            onChange={(e) => m.setChange(r.id, { roomNumber: e.target.value })}
+            onKeyDown={(e) => e.key === "Enter" && m.changes[r.id] && m.save(r.id)}
+            className="field field-xs w-24 tabular-nums"
+            placeholder="ห้อง"
+            aria-label={`ห้องสอบของ ${r.firstName}`}
+            readOnly={m.isViewer}
+          />
+        );
+      },
     },
     {
-      header: "เลขที่นั่ง",
-      cell: ({ row }) => (
-        <input
-          value={changes[row.original.id]?.seatNumber ?? row.original.seatNumber}
-          onChange={(e) => setChanges((p) => ({ ...p, [row.original.id]: { ...p[row.original.id], seatNumber: e.target.value } }))}
-          className="field field-xs w-24 tabular-nums"
-          placeholder="ที่นั่ง"
-          aria-label={`เลขที่นั่งของ ${row.original.firstName}`}
-          readOnly={isViewer}
-        />
-      ),
+      id: "seatNumber",
+      accessorKey: "seatNumber",
+      header: "เลขที่นั่งสอบ",
+      cell: ({ row, table }) => {
+        const m = table.options.meta as RoomMeta;
+        const r = row.original;
+        return (
+          <input
+            value={m.changes[r.id]?.seatNumber ?? r.seatNumber}
+            onChange={(e) => m.setChange(r.id, { seatNumber: e.target.value })}
+            onKeyDown={(e) => e.key === "Enter" && m.changes[r.id] && m.save(r.id)}
+            className="field field-xs w-24 tabular-nums"
+            placeholder="ที่นั่ง"
+            aria-label={`เลขที่นั่งสอบของ ${r.firstName}`}
+            readOnly={m.isViewer}
+          />
+        );
+      },
     },
     {
       id: "actions", header: "",
-      cell: ({ row }) => {
-        if (isViewer) return null;
+      cell: ({ row, table }) => {
+        const m = table.options.meta as RoomMeta;
+        if (m.isViewer) return null;
         return (
           <div className="flex items-center gap-1">
-            {changes[row.original.id] ? (
-              <button type="button" onClick={() => handleSave(row.original.id)} className="btn btn-dark btn-sm">
+            {m.changes[row.original.id] ? (
+              <button type="button" onClick={() => m.save(row.original.id)} className="btn btn-dark btn-sm">
                 <Save />
                 บันทึก
               </button>
@@ -158,14 +196,14 @@ export default function ExamRoomsPage() {
                 <Save />
               </button>
             )}
-            <button type="button" onClick={() => handleDelete(row.original)} className="icon-btn icon-btn-danger" aria-label="ลบห้องสอบ" title="ลบห้องสอบ">
+            <button type="button" onClick={() => m.remove(row.original)} className="icon-btn icon-btn-danger" aria-label="ลบห้องสอบ" title="ลบห้องสอบ">
               <Trash2 />
             </button>
           </div>
         );
       },
     },
-  ];
+  ], []);
 
   if (loading) return <PageLoader />;
 
@@ -178,15 +216,31 @@ export default function ExamRoomsPage() {
           <>
             <ExportButtons page="exam-rooms" />
             {!isViewer && (
-              <button type="button" onClick={handleAutoAssign} className="btn btn-dark btn-sm">
-                <Shuffle />
-                จัดห้องอัตโนมัติ
-              </button>
+              <>
+                <button type="button" onClick={() => setImportOpen(true)} className="btn btn-sm">
+                  <FileUp />
+                  นำเข้าจากไฟล์
+                </button>
+                <button type="button" onClick={handleAutoAssign} className="btn btn-dark btn-sm">
+                  <Shuffle />
+                  จัดห้องอัตโนมัติ
+                </button>
+              </>
             )}
           </>
         }
       />
-      <DataTable columns={columns} data={data} searchPlaceholder="ค้นหาเลขผู้สอบ, ชื่อ, โรงเรียน..." />
+      <DataTable columns={columns} data={data} meta={meta} searchPlaceholder="ค้นหาเลขประจำตัวสอบ, ชื่อ, โรงเรียน..." />
+      {importOpen && (
+        <ImportModal
+          title="นำเข้าห้องสอบจากไฟล์"
+          endpoint="/api/admin/exam-rooms/import"
+          createLabel="จัดห้องใหม่"
+          hint={<>template มีรายชื่อผู้มีสิทธิ์สอบให้แล้ว กรอก <b>ห้องสอบ</b> และ <b>เลขที่นั่งสอบ</b> แล้วอัปโหลดกลับ</>}
+          onClose={() => setImportOpen(false)}
+          onImported={fetchData}
+        />
+      )}
     </div>
   );
 }

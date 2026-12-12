@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import confetti from "canvas-confetti";
-import { AlertCircle, ArrowRight, Bell, CheckCircle2, Clock, FileSearch, Lock, PartyPopper } from "lucide-react";
+import { AlertCircle, ArrowRight, Bell, CheckCircle2, Clock, DoorOpen, FileSearch, Lock, PartyPopper } from "lucide-react";
 import { round2Complete } from "@/lib/round2";
 import { getLatestUpdate, isWaived, resolveSteps, stepsConfig, type ResolvedStep, type StatusData } from "@/lib/student-steps";
 import { StepMeter, stepTone } from "@/components/student/step-progress";
@@ -107,6 +107,32 @@ export default function StatusPage() {
           </Link>
         )}
       </section>
+
+      {/* Eligible and the exam is still ahead: where to sit */}
+      {data.eligibility === "ELIGIBLE" && data.examResult === "PENDING" && (
+        <section aria-labelledby="exam-room" className={cn(panel, "mt-6 p-5 sm:p-6")}>
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ci-blue-50 text-ci-blue-700">
+              <DoorOpen aria-hidden className="h-5 w-5" />
+            </span>
+            <h2 id="exam-room" className="text-lg font-bold text-stone-900">ห้องสอบของคุณ</h2>
+          </div>
+          {data.examRoom ? (
+            <dl className="mt-5 grid grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-stone-50 px-4 py-3">
+                <dt className="text-sm text-stone-500">ห้องสอบ</dt>
+                <dd className="text-3xl font-bold tabular-nums text-stone-900">{data.examRoom.roomNumber}</dd>
+              </div>
+              <div className="rounded-2xl bg-stone-50 px-4 py-3">
+                <dt className="text-sm text-stone-500">เลขที่นั่งสอบ</dt>
+                <dd className="text-3xl font-bold tabular-nums text-stone-900">{data.examRoom.seatNumber}</dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="mt-3 text-stone-500">ยังไม่ได้ประกาศห้องสอบ เมื่อประกาศแล้วจะแสดงที่นี่และในหน้าหลัก</p>
+          )}
+        </section>
+      )}
 
       {waitingReview && (
         <Banner className="mt-6" tone="info" icon={<FileSearch className="h-5 w-5" />} title="ส่งข้อมูลครบแล้ว">

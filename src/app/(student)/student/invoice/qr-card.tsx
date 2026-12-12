@@ -144,7 +144,7 @@ async function drawCard(d: CardData): Promise<Blob> {
   ctx.fill();
   const rows: [string, string, string?][] = [
     ["ชื่อ - สกุล", d.name],
-    ["เลขที่สมัคร", d.examId],
+    ["เลขประจำตัวสอบ", d.examId],
     ["ยอดชำระ", d.amount, C.green],
     ...(d.deadline ? [["ชำระภายใน", d.deadline] as [string, string]] : []),
   ];
@@ -245,7 +245,7 @@ export function QrCardButton(props: CardData) {
                 </button>
               </div>
               {/* eslint-disable-next-line @next/next/no-img-element -- a generated blob, not an optimisable asset */}
-              <img src={card.url} alt="QR Code สำหรับชำระค่าสมัครสอบ พร้อมชื่อ เลขที่สมัคร และยอดชำระ" className="min-h-0 w-full rounded-2xl object-contain" />
+              <img src={card.url} alt="QR Code สำหรับชำระค่าสมัครสอบ พร้อมชื่อ เลขประจำตัวสอบ และยอดชำระ" className="min-h-0 w-full rounded-2xl object-contain" />
               {touch && <p className="mt-3 text-center text-sm text-stone-500">กดค้างที่รูปเพื่อบันทึกลงอัลบั้มได้เช่นกัน</p>}
               <div className="mt-4 grid gap-2">
                 {canShare && (

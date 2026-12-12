@@ -7,10 +7,18 @@ import { signOut, useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard, Users, FileCheck, ShieldCheck,
-  DoorOpen, Trophy, GraduationCap, LogOut, Menu, X, ScrollText,
+  DoorOpen, Trophy, GraduationCap, LogOut, Menu, X, ScrollText, ReceiptText,
 } from "lucide-react";
 
-const menuItems = [
+type MenuItem = {
+  href: string;
+  label: string;
+  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+  superAdminOnly?: boolean;
+  hideForViewer?: boolean;
+};
+
+const menuItems: MenuItem[] = [
   { href: "/admin/dashboard", label: "แดชบอร์ด", icon: LayoutDashboard },
   { href: "/admin/users", label: "จัดการผู้ใช้งาน", icon: Users },
   { href: "/admin/documents", label: "ตรวจสอบเอกสาร", icon: FileCheck },
@@ -18,6 +26,7 @@ const menuItems = [
   { href: "/admin/exam-rooms", label: "จัดการห้องสอบ", icon: DoorOpen },
   { href: "/admin/results", label: "ผลการสอบคัดเลือก", icon: Trophy },
   { href: "/admin/enrollment", label: "รายงานตัว/มอบตัว", icon: GraduationCap },
+  { href: "/admin/payment", label: "ตั้งค่าการชำระเงิน", icon: ReceiptText, hideForViewer: true },
   { href: "/admin/audit-logs", label: "ประวัติการใช้งาน", icon: ScrollText, superAdminOnly: true },
 ];
 
@@ -40,7 +49,8 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const { data: session } = useSession();
   const user = session?.user as { name?: string; adminRole?: string } | undefined;
   const isSuperAdmin = user?.adminRole === "SUPER_ADMIN";
-  const items = menuItems.filter((item) => !item.superAdminOnly || isSuperAdmin);
+  const isViewer = user?.adminRole === "VIEWER";
+  const items = menuItems.filter((item) => (!item.superAdminOnly || isSuperAdmin) && (!item.hideForViewer || !isViewer));
 
   return (
     <>

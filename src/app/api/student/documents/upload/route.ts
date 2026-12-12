@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { putFile, removeFile } from "@/lib/storage";
+import { LEGACY_ENROLLMENT_DOC_TYPES } from "@/lib/enrollment-docs";
 
 // Folder per document type (English for storage compatibility)
 const folderMap: Record<string, string> = {
@@ -32,6 +33,9 @@ export async function POST(req: NextRequest) {
   }
   if (!folderMap[type]) {
     return NextResponse.json({ error: "ประเภทเอกสารไม่ถูกต้อง" }, { status: 400 });
+  }
+  if ((LEGACY_ENROLLMENT_DOC_TYPES as readonly string[]).includes(type)) {
+    return NextResponse.json({ error: "เอกสารนี้ไม่ต้องแนบแล้ว ให้กรอกที่โรงเรียนในวันมอบตัว" }, { status: 400 });
   }
   const ext = (file.name.split(".").pop() || "").toLowerCase();
   if (!ALLOWED_EXT.includes(ext)) {

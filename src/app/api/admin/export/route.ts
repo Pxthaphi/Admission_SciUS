@@ -6,6 +6,7 @@ import jsPDF from "jspdf";
 import fs from "fs";
 import path from "path";
 import { effectiveFeeOption, effectiveIntent } from "@/lib/round2";
+import { ENROLLMENT_DOC_TYPES, countEnrollmentDocs } from "@/lib/enrollment-docs";
 
 const statusLabels: Record<string, string> = {
   PENDING: "รอตรวจสอบ",
@@ -22,6 +23,18 @@ const statusLabels: Record<string, string> = {
 
 function label(s: string) {
   return statusLabels[s] || s;
+}
+
+/* The server (Docker) runs in UTC: pin the export stamp to Thai time explicitly. */
+function exportedAt(d: Date) {
+  return d.toLocaleString("th-TH", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }) + " น.";
 }
 
 // ===== STATUS SORT ORDER =====
@@ -109,9 +122,7 @@ async function getEnrollmentData() {
   });
   const mapped = rows.map((r) => {
     const s = r.student;
-    const enrollDocs = s.documents.filter((d: any) =>
-      ["ENROLLMENT_CONFIRM", "ENROLLMENT_CONTRACT", "SCHOOL_TRANSFER"].includes(d.type)
-    );
+    const enrollDocCount = countEnrollmentDocs(s.documents.map((d) => d.type as string));
     const resultVal = s.examResult?.result || "PENDING";
     return {
       _sortResult: resultOrder[resultVal] ?? 99,
@@ -124,7 +135,7 @@ async function getEnrollmentData() {
       result: label(resultVal),
       rank: s.examResult?.rank ?? "-",
       confirmationStatus: label(r.confirmationStatus),
-      enrollDocs: `${enrollDocs.length}/3`,
+      enrollDocs: `${enrollDocCount}/${ENROLLMENT_DOC_TYPES.length}`,
       documentReviewStatus: label(r.documentReviewStatus),
       documentRemark: r.documentRemark || "-",
     };
@@ -164,35 +175,35 @@ type PageConfig = {
 const pageConfigs: Record<string, PageConfig> = {
   documents: {
     title: "ตรวจสอบเอกสาร",
-    headers: ["เลขผู้สอบ", "ชื่อ-สกุล", "โรงเรียน", "จังหวัด", "สิทธิ์สอบรอบสอง", "ค่าธรรมเนียม", "สถานะ", "หมายเหตุ"],
+    headers: ["เลขประจำตัวสอบ", "ชื่อ-สกุล", "โรงเรียน", "จังหวัด", "สิทธิ์สอบรอบสอง", "ค่าธรรมเนียม", "สถานะ", "หมายเหตุ"],
     keys: ["examId", "name", "school", "province", "intent", "fee", "status", "remark"],
     widths: [12, 28, 28, 14, 16, 20, 12, 18],
     getData: getDocumentsData,
   },
   eligibility: {
     title: "จัดการสิทธิ์สอบ",
-    headers: ["เลขผู้สอบ", "ชื่อ-สกุล", "โรงเรียน", "จังหวัด", "สถานะ", "หมายเหตุ"],
+    headers: ["เลขประจำตัวสอบ", "ชื่อ-สกุล", "โรงเรียน", "จังหวัด", "สถานะ", "หมายเหตุ"],
     keys: ["examId", "name", "school", "province", "status", "remark"],
     widths: [12, 28, 28, 14, 16, 18],
     getData: getEligibilityData,
   },
   results: {
     title: "ผลการสอบคัดเลือก",
-    headers: ["เลขผู้สอบ", "ชื่อ-สกุล", "โรงเรียน", "จังหวัด", "ผลสอบ", "ลำดับ", "หมายเหตุ"],
+    headers: ["เลขประจำตัวสอบ", "ชื่อ-สกุล", "โรงเรียน", "จังหวัด", "ผลสอบ", "ลำดับ", "หมายเหตุ"],
     keys: ["examId", "name", "school", "province", "result", "rank", "remark"],
     widths: [12, 28, 28, 14, 16, 8, 18],
     getData: getResultsData,
   },
   "exam-rooms": {
     title: "จัดการห้องสอบ",
-    headers: ["เลขผู้สอบ", "ชื่อ-สกุล", "โรงเรียน", "จังหวัด", "ห้องสอบ", "เลขที่นั่ง"],
+    headers: ["เลขประจำตัวสอบ", "ชื่อ-สกุล", "โรงเรียน", "จังหวัด", "ห้องสอบ", "เลขที่นั่งสอบ"],
     keys: ["examId", "name", "school", "province", "roomNumber", "seatNumber"],
     widths: [12, 28, 28, 14, 12, 12],
     getData: getExamRoomsData,
   },
   enrollment: {
     title: "รายงานตัวและมอบตัว",
-    headers: ["เลขผู้สอบ", "ชื่อ-สกุล", "โรงเรียน", "จังหวัด", "ผลสอบ", "ลำดับ", "ยืนยันสิทธิ์", "เอกสาร", "สถานะเอกสาร", "หมายเหตุ"],
+    headers: ["เลขประจำตัวสอบ", "ชื่อ-สกุล", "โรงเรียน", "จังหวัด", "ผลสอบ", "ลำดับ", "ยืนยันสิทธิ์", "เอกสาร", "สถานะเอกสาร", "หมายเหตุ"],
     keys: ["examId", "name", "school", "province", "result", "rank", "confirmationStatus", "enrollDocs", "documentReviewStatus", "documentRemark"],
     widths: [12, 26, 22, 12, 14, 7, 13, 8, 13, 17],
     getData: getEnrollmentData,
@@ -243,7 +254,7 @@ async function generateExcel(config: PageConfig, data: Record<string, any>[]) {
   sheet.mergeCells(2, 1, 2, config.headers.length);
   const dateCell = sheet.getCell("A2");
   const now = new Date();
-  dateCell.value = `ส่งออกเมื่อ: ${now.toLocaleDateString("th-TH", { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })}`;
+  dateCell.value = `ส่งออกเมื่อ: ${exportedAt(now)}`;
   dateCell.font = { size: 9, italic: true, color: { argb: "FF6B7280" } };
   dateCell.alignment = { horizontal: "center", vertical: "middle" };
   sheet.getRow(2).height = 20;
@@ -415,7 +426,7 @@ async function generatePDF(config: PageConfig, data: Record<string, any>[]) {
     doc.setTextColor(107, 114, 128);
     const now = new Date();
     doc.text(
-      `ส่งออกเมื่อ: ${now.toLocaleDateString("th-TH", { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })}`,
+      `ส่งออกเมื่อ: ${exportedAt(now)}`,
       pageW / 2, 20, { align: "center" }
     );
   };

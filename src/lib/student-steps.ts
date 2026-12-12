@@ -1,5 +1,6 @@
 import { Upload, FileSearch, ShieldCheck, Trophy, GraduationCap } from "lucide-react";
 import { ROUND2_DOC_LABELS, round2Complete, type FeeOption, type Intent } from "@/lib/round2";
+import { ENROLLMENT_DOC_TYPES } from "@/lib/enrollment-docs";
 
 /*
  * Where a student is in the admission flow, from /api/student/status.
@@ -21,12 +22,14 @@ export type StatusData = {
   confirmationStatus: string | null;
   enrollmentDocReviewStatus: string | null;
   enrollmentDocCount: number;
+  /** Set once eligible and staff have assigned a seat. */
+  examRoom: { roomNumber: string; seatNumber: string } | null;
 };
 
 export type StepState = "complete" | "active" | "locked";
 
 export const stepsConfig = [
-  { key: "upload", label: "ยืนยันสิทธิ์และค่าธรรมเนียมสอบรอบสอง", icon: Upload },
+  { key: "upload", label: "ยืนยันสิทธิ์และชำระค่าธรรมเนียมสอบรอบสอง", icon: Upload },
   { key: "documentReview", label: "ตรวจสอบเอกสาร", icon: FileSearch },
   { key: "eligibility", label: "สิทธิ์ในการสอบ", icon: ShieldCheck },
   { key: "examResult", label: "ผลการสอบคัดเลือก", icon: Trophy },
@@ -127,14 +130,14 @@ export function resolveSteps(data: StatusData) {
         ...stepsConfig[4], state: "active", statusLabel: "เอกสารรายงานตัวต้องแก้ไข", variant: "danger",
         action: { href: "/student/enrollment", label: "ไปแก้ไขเอกสาร" },
       });
-    } else if (enrollDocCount >= 3) {
+    } else if (enrollDocCount >= ENROLLMENT_DOC_TYPES.length) {
       steps.push({
         ...stepsConfig[4], state: "active", statusLabel: "ยืนยันสิทธิ์แล้ว รอตรวจเอกสารรายงานตัว", variant: "pending",
       });
     } else {
       steps.push({
         ...stepsConfig[4], state: "active",
-        statusLabel: `ยืนยันสิทธิ์แล้ว รอยื่นเอกสาร (${enrollDocCount}/3)`,
+        statusLabel: "ยืนยันสิทธิ์แล้ว รอแนบหนังสือยืนยันสิทธิ์",
         variant: "pending",
         action: { href: "/student/enrollment", label: "ไปอัปโหลดเอกสาร" },
       });

@@ -252,7 +252,7 @@ export default function ProfilePage() {
           </nav>
           <p className="mt-4 hidden items-start gap-2 border-t border-stone-200 pt-4 text-sm text-stone-500 lg:flex">
             <Lock aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
-            ชื่อ เลขประจำตัวประชาชน และเลขที่สมัคร แก้ได้โดยเจ้าหน้าที่เท่านั้น
+            ชื่อ เลขประจำตัวประชาชน และเลขประจำตัวสอบ แก้ได้โดยเจ้าหน้าที่เท่านั้น
           </p>
         </aside>
 
@@ -269,7 +269,7 @@ export default function ProfilePage() {
           </dl>,
           <p className="mb-5 flex items-start gap-2 rounded-2xl bg-stone-50 px-4 py-3 text-sm text-stone-600">
             <Lock aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-stone-400" />
-            ชื่อ-นามสกุล เลขประจำตัวประชาชน และเลขที่สมัคร แก้ไขได้โดยเจ้าหน้าที่เท่านั้น
+            ชื่อ-นามสกุล เลขประจำตัวประชาชน และเลขประจำตัวสอบ แก้ไขได้โดยเจ้าหน้าที่เท่านั้น
           </p>,
         )}
 

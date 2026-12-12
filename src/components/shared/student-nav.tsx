@@ -178,7 +178,7 @@ export function StudentNav({
               {avatar("h-11 w-11")}
               <div className="min-w-0">
                 <p className="truncate font-bold text-stone-900">{name}</p>
-                <p className="text-sm text-stone-500">{examId ? `เลขที่สมัคร ${examId}` : "ยังไม่มีเลขที่สมัคร"}</p>
+                <p className="text-sm text-stone-500">{examId ? `เลขประจำตัวสอบ ${examId}` : "ยังไม่มีเลขประจำตัวสอบ"}</p>
               </div>
             </div>
 

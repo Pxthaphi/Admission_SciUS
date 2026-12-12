@@ -12,6 +12,7 @@ import { StatusChangeModal } from "@/components/shared/status-change-modal";
 import DatePicker, { registerLocale } from "react-datepicker";
 import { th } from "date-fns/locale";
 import { useIsViewer } from "@/hooks/use-is-viewer";
+import { ENROLLMENT_DOC_LABELS, ENROLLMENT_DOC_TYPES, LEGACY_ENROLLMENT_DOC_TYPES, countEnrollmentDocs } from "@/lib/enrollment-docs";
 import Swal from "sweetalert2";
 
 registerLocale("th", th);
@@ -33,13 +34,13 @@ type EnrollmentRow = {
   documents: { type: string; fileUrl: string }[];
 };
 
-const docTypeLabel: Record<string, string> = {
-  ENROLLMENT_CONFIRM: "ยืนยันรายงานตัว",
-  ENROLLMENT_CONTRACT: "สัญญามอบตัว",
-  SCHOOL_TRANSFER: "ใบมอบตัว",
-};
+const docTypeLabel = ENROLLMENT_DOC_LABELS;
 
-const allEnrollDocTypes = ["ENROLLMENT_CONFIRM", "ENROLLMENT_CONTRACT", "SCHOOL_TRANSFER"] as const;
+/** Required types, plus any form a student uploaded before those moved to enrollment day. */
+const docTypesOf = (docs: { type: string }[]) => [
+  ...ENROLLMENT_DOC_TYPES,
+  ...LEGACY_ENROLLMENT_DOC_TYPES.filter((t) => docs.some((d) => d.type === t)),
+];
 
 export default function EnrollmentPage() {
   const isViewer = useIsViewer();
@@ -177,7 +178,7 @@ export default function EnrollmentPage() {
   };
 
   const columns: ColumnDef<EnrollmentRow>[] = [
-    { accessorKey: "examId", header: "เลขผู้สอบ" },
+    { accessorKey: "examId", header: "เลขประจำตัวสอบ" },
     { header: "ชื่อ-สกุล", cell: ({ row }) => `${row.original.firstName} ${row.original.lastName}` },
     { accessorKey: "school", header: "โรงเรียน" },
     { header: "ผลสอบ", cell: ({ row }) => <StatusBadge status={row.original.result} /> },
@@ -194,12 +195,12 @@ export default function EnrollmentPage() {
     {
       header: "เอกสาร",
       cell: ({ row }) => {
-        const docCount = row.original.documents.length;
+        const docCount = countEnrollmentDocs(row.original.documents.map((d) => d.type));
         return (
           <button type="button" onClick={() => setModalRow(row.original)} className="btn btn-sm">
             <FileText />
             ดูเอกสาร
-            <span className="tabular-nums text-stone-400">{docCount}/{allEnrollDocTypes.length}</span>
+            <span className="tabular-nums text-stone-400">{docCount}/{ENROLLMENT_DOC_TYPES.length}</span>
           </button>
         );
       },
@@ -209,14 +210,15 @@ export default function EnrollmentPage() {
       cell: ({ row }) => {
         const r = row.original;
         const isConfirmed = r.confirmationStatus === "CONFIRMED" || r.confirmationStatus === "WAIVED";
-        const requiredDocs = r.confirmationStatus === "WAIVED" ? 1 : allEnrollDocTypes.length;
-        const docsComplete = r.documents.length >= requiredDocs;
+        const requiredDocs = ENROLLMENT_DOC_TYPES.length;
+        const sentDocs = countEnrollmentDocs(r.documents.map((d) => d.type));
+        const docsComplete = sentDocs >= requiredDocs;
 
         if (!isConfirmed) {
           return <StatusBadge label="รอยืนยันสิทธิ์" variant="muted" />;
         }
         if (!docsComplete) {
-          return <StatusBadge label={`รอยื่นเอกสาร ${r.documents.length}/${requiredDocs}`} variant="muted" />;
+          return <StatusBadge label={`รอยื่นเอกสาร ${sentDocs}/${requiredDocs}`} variant="muted" />;
         }
 
         return (
@@ -433,7 +435,7 @@ export default function EnrollmentPage() {
         </section>
       )}
 
-      <DataTable columns={columns} data={data} searchPlaceholder="ค้นหาเลขผู้สอบ, ชื่อ, โรงเรียน..." />
+      <DataTable columns={columns} data={data} searchPlaceholder="ค้นหาเลขประจำตัวสอบ, ชื่อ, โรงเรียน..." />
 
       {/* Period settings */}
       {showSettings && (
@@ -479,7 +481,7 @@ export default function EnrollmentPage() {
           onClose={() => setModalRow(null)}
           size="md"
         >
-          <DocumentList docs={modalRow.documents} types={allEnrollDocTypes} labels={docTypeLabel} />
+          <DocumentList docs={modalRow.documents} types={docTypesOf(modalRow.documents)} labels={docTypeLabel} />
         </Modal>
       )}
 
@@ -497,7 +499,7 @@ export default function EnrollmentPage() {
           requireRemark={["REVISION"]}
           revisionDocTypes={revisionDocs}
           onRevisionDocTypesChange={setRevisionDocs}
-          docTypeOptions={allEnrollDocTypes.map((t) => ({ value: t, label: docTypeLabel[t] }))}
+          docTypeOptions={docTypesOf(statusRow.documents).map((t) => ({ value: t, label: docTypeLabel[t] }))}
           onSave={handleStatusSave}
           onClose={() => { setStatusRow(null); setRevisionDocs([]); }}
         />

@@ -103,7 +103,7 @@ export default async function InvoicePage() {
   const blocked =
     intent === "WAIVED" ? "สละสิทธิ์แล้ว ไม่ต้องชำระค่าธรรมเนียม"
     : !paymentReady(pay) ? "ยังไม่เปิดให้พิมพ์ใบแจ้งชำระเงิน"
-    : !student.examId ? "ยังไม่มีเลขที่สมัคร กรุณาติดต่อเจ้าหน้าที่"
+    : !student.examId ? "ยังไม่มีเลขประจำตัวสอบ กรุณาติดต่อเจ้าหน้าที่"
     : null;
 
   if (blocked || !student.examId) {
@@ -125,7 +125,7 @@ export default async function InvoicePage() {
 
   const prefix = student.prefix ? (SHORT_PREFIX[student.prefix] ?? student.prefix) : "";
   const name = `${prefix}${student.firstName} ${student.lastName}`;
-  const ref1 = student.examId.toUpperCase(); // เลขที่สมัคร
+  const ref1 = student.examId.toUpperCase(); // เลขประจำตัวสอบ
   const ref2 = student.nationalId; // เลขประจำตัวประชาชน
   const data = billPaymentData(pay.billerId, ref1, ref2, pay.amount);
 
@@ -176,7 +176,7 @@ export default async function InvoicePage() {
       <Text x={144.6} y={155.1 + dy}>{name}</Text>
       <Text x={34.2} y={173.8 + dy} bold>เลขประจำตัวประชาชน</Text>
       <Text x={144.6} y={173.8 + dy}>{ref2}</Text>
-      <Text x={34.2} y={192.4 + dy} bold>เลขที่สมัคร</Text>
+      <Text x={34.2} y={192.4 + dy} bold>เลขประจำตัวสอบ</Text>
       <Text x={144.6} y={192.4 + dy}>{ref1}</Text>
       <Text x={34.2} y={211.0 + dy} bold>สมัครสอบเข้าโรงเรียน</Text>
       <Text x={144.6} y={211.0 + dy} w={418} lh={1.25}>{program}</Text>
@@ -242,7 +242,7 @@ export default async function InvoicePage() {
             <dl className="mt-4 space-y-3">
               {[
                 { label: "Biller ID", value: pay.billerId },
-                { label: "Ref 1 (เลขที่สมัคร)", value: ref1 },
+                { label: "Ref 1 (เลขประจำตัวสอบ)", value: ref1 },
                 { label: "Ref 2 (เลขประจำตัวประชาชน)", value: ref2 },
               ].map((r) => (
                 <div key={r.label} className="flex items-center gap-3 rounded-2xl bg-stone-50 py-2 pl-4 pr-2">

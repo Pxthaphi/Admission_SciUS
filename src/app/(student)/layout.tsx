@@ -29,7 +29,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-32 pt-6 sm:px-6 lg:pb-12 lg:pt-8 print:max-w-none print:p-0">{children}</main>
       <footer className="hidden border-t border-stone-200 lg:block print:hidden">
         <div className="mx-auto max-w-6xl px-6 py-6 text-center">
-          <p className="text-sm text-stone-500">ระบบรับสมัครนักเรียน โครงการ วมว. มหาวิทยาลัยทักษิณ</p>
+          <p className="text-sm leading-relaxed text-stone-500">ระบบสมัครสอบคัดเลือกนักเรียนเข้าเป็นนักเรียนชั้นมัธยมศึกษาปีที่ 4 โครงการ วมว. - ม.ทักษิณ คู่ศูนย์โรงเรียนป่าพะยอมพิทยาคม</p>
         </div>
       </footer>
     </div>
