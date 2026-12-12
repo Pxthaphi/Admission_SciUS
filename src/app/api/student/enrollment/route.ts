@@ -166,7 +166,7 @@ export async function GET() {
   } else {
     periodStatus = "open";
     canConfirmReserve = true;
-    reserveQueueMessage = `รอบเรียกที่ ${activeRound.roundNo} (ลำดับ ${activeRound.rankFrom}-${activeRound.rankTo}) ยืนยันภายใน ${new Date(activeRound.deadline).toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}`;
+    reserveQueueMessage = `รอบเรียกที่ ${activeRound.roundNo} (ลำดับ ${activeRound.rankFrom}-${activeRound.rankTo}) ยืนยันภายใน ${new Date(activeRound.deadline).toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" })}`;
   }
 
   return NextResponse.json({

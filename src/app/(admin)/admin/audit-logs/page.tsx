@@ -32,6 +32,8 @@ const actionLabels: Record<string, string> = {
   DELETE_STUDENT: "ลบนักเรียน",
   DELETE_ADMIN: "ลบแอดมิน",
   UPDATE_SETTINGS: "เปลี่ยนการตั้งค่าระบบ",
+  IMPORT_STUDENTS: "นำเข้านักเรียนจากไฟล์",
+  IMPORT_EXAM_ROOMS: "นำเข้าห้องสอบจากไฟล์",
 };
 
 const tableLabels: Record<string, string> = {
@@ -46,13 +48,14 @@ const tableLabels: Record<string, string> = {
 };
 
 /** Deletes read red, everything else neutral; the label carries the meaning. */
-const actionBadge = (action: string) => (action.startsWith("DELETE_") ? "badge badge-danger" : action.startsWith("CREATE_") ? "badge badge-success" : "badge");
+const actionBadge = (action: string) => (action.startsWith("DELETE_") ? "badge badge-danger" : action.startsWith("CREATE_") || action.startsWith("IMPORT_") ? "badge badge-success" : "badge");
 
 function formatValue(val: Record<string, unknown> | null): string {
   if (!val) return "-";
   return Object.entries(val)
-    .filter(([, v]) => v !== null && v !== undefined)
-    .map(([k, v]) => `${k}: ${v}`)
+    // Keys starting with "_" hold detail kept for the record (e.g. every row of an import), not shown
+    .filter(([k, v]) => v !== null && v !== undefined && !k.startsWith("_"))
+    .map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`)
     .join(", ");
 }
 
@@ -143,7 +146,7 @@ export default function AuditLogsPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={actionBadge(log.action)}>{actionLabels[log.action] || log.action}</span>
                     <span className="text-sm text-stone-400">
-                      {tableLabels[log.targetTable] || log.targetTable} #{log.targetId}
+                      {tableLabels[log.targetTable] || log.targetTable}{log.targetId ? ` #${log.targetId}` : ""}
                     </span>
                   </div>
                   {(log.oldValue || log.newValue) && (

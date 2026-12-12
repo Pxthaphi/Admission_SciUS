@@ -8,7 +8,7 @@ import {
   getFilteredRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search, ChevronLeft, ChevronRight, Inbox } from "lucide-react";
 
 interface DataTableProps<TData, TValue> {
@@ -18,6 +18,9 @@ interface DataTableProps<TData, TValue> {
   searchKey?: string;
   /** Extra controls shown to the right of the search box. */
   toolbar?: React.ReactNode;
+  /** Live state for cells, read as `table.options.meta`. Lets `columns` stay stable (memoized)
+      so cells holding inputs are not remounted, and do not lose focus, on every keystroke. */
+  meta?: Record<string, unknown>;
 }
 
 export function DataTable<TData, TValue>({
@@ -25,6 +28,7 @@ export function DataTable<TData, TValue>({
   data,
   searchPlaceholder = "ค้นหา...",
   toolbar,
+  meta,
 }: DataTableProps<TData, TValue>) {
   const [globalFilter, setGlobalFilter] = useState("");
 
@@ -35,9 +39,22 @@ export function DataTable<TData, TValue>({
     getPaginationRowModel: getPaginationRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     state: { globalFilter },
-    onGlobalFilterChange: setGlobalFilter,
+    onGlobalFilterChange: (v) => {
+      setGlobalFilter(v);
+      table.setPageIndex(0);
+    },
     initialState: { pagination: { pageSize: 20 } },
+    // Keep the page when rows are edited in place; a new search goes back to page 1 above.
+    autoResetPageIndex: false,
+    meta,
   });
+
+  // Rows removed from the last page: step back to a page that still has rows.
+  const pageCount = table.getPageCount();
+  const currentPage = table.getState().pagination.pageIndex;
+  useEffect(() => {
+    if (pageCount > 0 && currentPage >= pageCount) table.setPageIndex(pageCount - 1);
+  }, [pageCount, currentPage, table]);
 
   const rows = table.getRowModel().rows;
   const filtered = table.getFilteredRowModel().rows.length;

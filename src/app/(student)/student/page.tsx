@@ -66,7 +66,7 @@ export default function StudentHome() {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start xl:grid-cols-[22rem_minmax(0,1fr)] xl:gap-10">
       <DashboardReady />
       <aside className="space-y-4 lg:sticky lg:top-24">
-        <ApplicantTicket name={name} examId={profile.examId} nationalId={profile.nationalId} school={profile.school} />
+        <ApplicantTicket name={name} examId={profile.examId} nationalId={profile.nationalId} school={profile.school} examRoom={status?.examRoom} />
         <ProfileProgressLink filled={gaps.filled} required={gaps.required} className="hidden lg:flex" />
       </aside>
 

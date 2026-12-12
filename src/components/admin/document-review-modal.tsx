@@ -358,7 +358,7 @@ function ReviewDialog({
               <h2 className="mt-4 text-lg font-bold text-white">
                 {row.firstName} {row.lastName}
               </h2>
-              <p className="text-sm tabular-nums text-stone-400">เลขผู้สอบ {row.examId}</p>
+              <p className="text-sm tabular-nums text-stone-400">เลขประจำตัวสอบ {row.examId}</p>
               <ul className="mt-2 space-y-1 text-sm text-stone-400">
                 <li className="flex items-center gap-2">
                   <School className="h-4 w-4 shrink-0 text-stone-500" aria-hidden />

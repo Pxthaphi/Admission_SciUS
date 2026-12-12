@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/shared/data-table";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil, Trash2, FileUp } from "lucide-react";
 import { Modal, PageHeader, PageLoader } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { ImportModal } from "@/components/admin/import-modal";
 import Select from "react-select";
 import DatePicker, { registerLocale } from "react-datepicker";
 import { th } from "date-fns/locale";
@@ -15,6 +16,14 @@ import Swal from "sweetalert2";
 import { toast } from "sonner";
 
 registerLocale("th", th);
+
+/** yyyy-mm-dd of the day picked, in local time (toISOString would shift it a day back in UTC+7). */
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** The stored yyyy-mm-dd as a local date for the picker. */
+const fromYmd = (s: string) => {
+  const [y, m, d] = s.slice(0, 10).split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
 
 type Student = {
   id: number;
@@ -56,6 +65,7 @@ export default function UsersPage() {
   const [editingItem, setEditingItem] = useState<Student | Admin | null>(null);
   const [form, setForm] = useState<Record<string, string | null>>({});
   const [saving, setSaving] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const fetchData = async () => {
     setLoading(true);
@@ -133,7 +143,7 @@ export default function UsersPage() {
   const setField = (key: string, value: string | null) => setForm((p) => ({ ...p, [key]: value }));
 
   const studentColumns: ColumnDef<Student>[] = [
-    { accessorKey: "examId", header: "เลขผู้สอบ", cell: ({ row }) => <span className="tabular-nums">{row.original.examId || "-"}</span> },
+    { accessorKey: "examId", header: "เลขประจำตัวสอบ", cell: ({ row }) => <span className="tabular-nums">{row.original.examId || "-"}</span> },
     { accessorKey: "nationalId", header: "เลขบัตรประชาชน", cell: ({ row }) => <span className="tabular-nums text-stone-500">{row.original.nationalId}</span> },
     { header: "ชื่อ-สกุล", cell: ({ row }) => <span className="font-bold">{`${row.original.prefix || ""}${row.original.firstName} ${row.original.lastName}`}</span> },
     { accessorKey: "school", header: "โรงเรียน", cell: ({ row }) => row.original.school || "-" },
@@ -185,10 +195,18 @@ export default function UsersPage() {
         description="ข้อมูลผู้สมัครและบัญชีผู้ดูแลระบบ"
         actions={
           isSuperAdmin && (
-            <button type="button" onClick={openCreate} className="btn btn-dark btn-sm">
-              <Plus />
-              เพิ่ม{tab === "student" ? "นักเรียน" : "ผู้ดูแล"}
-            </button>
+            <>
+              {tab === "student" && (
+                <button type="button" onClick={() => setImportOpen(true)} className="btn btn-sm">
+                  <FileUp />
+                  นำเข้าจากไฟล์
+                </button>
+              )}
+              <button type="button" onClick={openCreate} className="btn btn-dark btn-sm">
+                <Plus />
+                เพิ่ม{tab === "student" ? "นักเรียน" : "ผู้ดูแล"}
+              </button>
+            </>
           )
         }
       />
@@ -206,9 +224,19 @@ export default function UsersPage() {
       {loading ? (
         <PageLoader />
       ) : tab === "student" ? (
-        <DataTable columns={studentColumns} data={students} searchPlaceholder="ค้นหาชื่อ, เลขผู้สอบ, โรงเรียน..." />
+        <DataTable columns={studentColumns} data={students} searchPlaceholder="ค้นหาชื่อ, เลขประจำตัวสอบ, โรงเรียน..." />
       ) : (
         <DataTable columns={adminColumns} data={admins} searchPlaceholder="ค้นหาชื่อผู้ใช้..." />
+      )}
+
+      {importOpen && (
+        <ImportModal
+          title="นำเข้านักเรียนจากไฟล์"
+          endpoint="/api/admin/users/import"
+          hint={<>หนึ่งแถวต่อนักเรียนหนึ่งคน ต้องมี <b>เลขบัตรประชาชน ชื่อ นามสกุล</b> ถ้าเลขบัตรมีในระบบแล้วจะอัปเดตข้อมูลแทน</>}
+          onClose={() => setImportOpen(false)}
+          onImported={fetchData}
+        />
       )}
 
       {/* Modal */}
@@ -231,7 +259,7 @@ export default function UsersPage() {
                 <>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div><label className={labelClass}>เลขบัตรประชาชน *</label><input required maxLength={13} pattern="\d{13}" value={form.nationalId || ""} onChange={(e) => setField("nationalId", e.target.value)} className={inputClass} placeholder="เลขบัตรประชาชน 13 หลัก" /></div>
-                    <div><label className={labelClass}>เลขผู้สอบ</label><input value={form.examId || ""} onChange={(e) => setField("examId", e.target.value || null)} className={inputClass} placeholder="เลขผู้สอบ" /></div>
+                    <div><label className={labelClass}>เลขประจำตัวสอบ</label><input value={form.examId || ""} onChange={(e) => setField("examId", e.target.value || null)} className={inputClass} placeholder="เลขประจำตัวสอบ" /></div>
                   </div>
                   <div>
                     <label className={labelClass}>คำนำหน้า *</label>
@@ -251,8 +279,8 @@ export default function UsersPage() {
                     <div>
                       <label className={labelClass}>วันเกิด</label>
                       <DatePicker
-                        selected={form.dateOfBirth ? new Date(form.dateOfBirth) : null}
-                        onChange={(date: Date | null) => setField("dateOfBirth", date ? date.toISOString().slice(0, 10) : null)}
+                        selected={form.dateOfBirth ? fromYmd(form.dateOfBirth) : null}
+                        onChange={(date: Date | null) => setField("dateOfBirth", date ? ymd(date) : null)}
                         locale="th"
                         dateFormat="dd/MM/yyyy"
                         showYearDropdown

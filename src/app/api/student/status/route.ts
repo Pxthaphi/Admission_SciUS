@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { effectiveFeeOption, effectiveIntent } from "@/lib/round2";
+import { ENROLLMENT_DOC_TYPES } from "@/lib/enrollment-docs";
 
 export async function GET() {
   const session = await auth();
@@ -11,7 +12,7 @@ export async function GET() {
 
   const studentId = parseInt(session.user.id);
 
-  const [student, docReview, eligibility, examResult, documents, enrollment, enrollDocs] = await Promise.all([
+  const [student, docReview, eligibility, examResult, documents, enrollment, enrollDocs, examRoom] = await Promise.all([
     prisma.student.findUnique({ where: { id: studentId }, select: { intentStatus: true, feeOption: true } }),
     prisma.documentReview.findUnique({ where: { studentId } }) as any,
     prisma.examEligibility.findUnique({ where: { studentId } }),
@@ -21,9 +22,10 @@ export async function GET() {
     prisma.document.count({
       where: {
         studentId,
-        type: { in: ["ENROLLMENT_CONFIRM", "ENROLLMENT_CONTRACT", "SCHOOL_TRANSFER"] },
+        type: { in: [...ENROLLMENT_DOC_TYPES] },
       },
     }),
+    prisma.examRoom.findUnique({ where: { studentId }, select: { roomNumber: true, seatNumber: true } }),
   ]);
 
   const uploadedTypes = documents.map((d) => d.type as string);
@@ -42,5 +44,7 @@ export async function GET() {
     confirmationStatus: enrollment?.confirmationStatus || null,
     enrollmentDocReviewStatus: enrollment?.documentReviewStatus || null,
     enrollmentDocCount: enrollDocs,
+    // Only once the student may sit the exam: a room left over from before is not shown
+    examRoom: eligibility?.status === "ELIGIBLE" && examRoom?.roomNumber && examRoom.seatNumber ? examRoom : null,
   });
 }
