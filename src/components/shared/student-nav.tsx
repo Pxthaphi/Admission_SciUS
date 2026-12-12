@@ -67,11 +67,14 @@ export function StudentNav({
       {/* Top bar */}
       <header className="sticky top-0 z-30 px-3 pt-3 sm:px-6 print:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
-          <Link href="/student" className={cn("flex h-12 items-center gap-2.5 rounded-full pl-1.5 pr-4", floating, ring)}>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white ring-1 ring-stone-200">
+          <Link href="/student" className={cn("flex h-12 min-w-0 items-center gap-2.5 rounded-full pl-1.5 pr-5", floating, ring)}>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-stone-200">
               <Image src="/SCiUS_Logo.webp" alt="" width={28} height={28} className="h-7 w-7 object-contain" />
             </span>
-            <span className="font-bold text-stone-900">วมว. ม.ทักษิณ</span>
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-sm font-bold text-stone-900">โครงการ วมว. - ม.ทักษิณ</span>
+              <span className="block truncate text-xs text-stone-500">คู่ศูนย์โรงเรียนป่าพะยอมพิทยาคม</span>
+            </span>
           </Link>
 
           <nav aria-label="เมนูหลัก" className={cn("hidden h-12 items-center gap-1 rounded-full p-1 lg:flex", floating)}>

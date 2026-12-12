@@ -90,11 +90,10 @@ export function LoginView({ staff }: { staff: boolean }) {
         <div aria-hidden className="absolute inset-0 bg-black/35 lg:bg-gradient-to-t lg:from-black/55 lg:via-black/5 lg:to-black/10" />
         <div className="absolute inset-x-0 bottom-0 hidden p-10 text-white lg:block">
           <p className="glass inline-block rounded-full px-3.5 py-1 text-sm font-medium">รับสมัครนักเรียนชั้น ม.4</p>
-          <p className="mt-3 text-4xl font-bold leading-tight [text-shadow:0_1px_12px_rgb(0_0_0/0.35)]">
-            โครงการห้องเรียนวิทยาศาสตร์
-            <br />
-            มหาวิทยาลัยทักษิณ
-          </p>
+          <div className="mt-3 [text-shadow:0_1px_12px_rgb(0_0_0/0.35)]">
+            <p className="text-balance text-3xl font-bold leading-snug">โครงการห้องเรียนวิทยาศาสตร์ในโรงเรียนป่าพะยอมพิทยาคม</p>
+            <p className="mt-2 text-lg font-medium text-white/85">โดยการกำกับดูแลของมหาวิทยาลัยทักษิณ</p>
+          </div>
         </div>
       </aside>
 
@@ -105,8 +104,8 @@ export function LoginView({ staff }: { staff: boolean }) {
               <Image src="/SCiUS_Logo.webp" alt="" width={40} height={40} className="h-8 w-8 object-contain lg:h-10 lg:w-10" priority />
             </span>
             <span className="leading-tight text-white lg:text-stone-900">
-              <span className="block font-bold">โครงการ วมว.</span>
-              <span className="block text-sm text-white/75 lg:text-stone-500">มหาวิทยาลัยทักษิณ</span>
+              <span className="block font-bold">โครงการ วมว. - ม.ทักษิณ</span>
+              <span className="block text-sm text-white/75 lg:text-stone-500">คู่ศูนย์โรงเรียนป่าพะยอมพิทยาคม</span>
             </span>
           </Link>
         </header>

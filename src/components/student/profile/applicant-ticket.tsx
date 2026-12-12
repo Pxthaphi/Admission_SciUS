@@ -23,8 +23,8 @@ export function ApplicantTicket({
             <Image src="/SCiUS_Logo.webp" alt="" width={36} height={36} className="h-8 w-8 object-contain" />
           </span>
           <p className="text-sm leading-tight text-white/70">
-            <span className="block font-bold text-white">โครงการ วมว.</span>
-            มหาวิทยาลัยทักษิณ
+            <span className="block font-bold text-white">โครงการ วมว. - ม.ทักษิณ</span>
+            คู่ศูนย์โรงเรียนป่าพะยอมพิทยาคม
           </p>
         </div>
         <h1 className="mt-6 text-2xl font-bold leading-snug">{name}</h1>
