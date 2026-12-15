@@ -19,10 +19,10 @@ const heroVideo: HeroVideo = {
 };
 
 const steps = [
-  { icon: FileCheck, title: "สมัครสอบ", desc: "ยื่นเอกสารสมัครสอบคัดเลือกออนไลน์", color: "#16A34A" },
+  { icon: FileCheck, title: "ยืนยันสิทธิ์สอบ", desc: "ยืนยันสิทธิ์สอบและชำระค่าธรรมเนียมสอบรอบสอง", color: "#16A34A" },
   { icon: Calendar, title: "ตรวจสอบสถานะ", desc: "ติดตามสถานะการสมัครได้ตลอดเวลา", color: "#2563EB" },
   { icon: Users, title: "ประกาศผล", desc: "ดูผลสอบคัดเลือกและลำดับสำรอง", color: "#F59E0B" },
-  { icon: GraduationCap, title: "รายงานตัว", desc: "ยืนยันสิทธิ์และมอบตัวออนไลน์", color: "#D4A017" },
+  { icon: GraduationCap, title: "รายงานตัว", desc: "ยืนยันสิทธิ์เข้าศึกษาและมอบตัวออนไลน์", color: "#D4A017" },
 ];
 
 /** Adds .is-visible to .reveal elements as they scroll into view (once). */
@@ -130,7 +130,7 @@ export default function LandingPage() {
 
         <div className="mx-auto max-w-5xl px-2 text-center [text-shadow:0_1px_16px_rgb(0_0_0/0.45)]">
           <p className="blur-in glass mx-auto mb-6 inline-block max-w-full rounded-full px-4 py-1.5 text-base font-medium">
-            รับสมัครนักเรียนชั้น ม.4<span className="hidden sm:inline"> · โครงการ วมว. - ม.ทักษิณ</span>
+            รับสมัครนักเรียนชั้น ม.4
           </p>
           <h1
             className="blur-in text-balance text-[2.1rem] font-bold leading-[1.15] sm:text-6xl md:text-7xl"
@@ -138,13 +138,15 @@ export default function LandingPage() {
           >
             ระบบรับสมัครนักเรียน
             <br />
-            โครงการห้องเรียนวิทยาศาสตร์
+            โครงการ <span className="whitespace-nowrap">วมว. - ม.ทักษิณ</span>
+            <br />
+            รอบสอง
           </h1>
           <p
             className="blur-in mx-auto mt-5 max-w-2xl text-balance text-xl leading-relaxed text-white/90"
             style={{ animationDelay: "180ms" }}
           >
-            สมัครสอบคัดเลือก ติดตามสถานะ ดูประกาศผล และรายงานตัวออนไลน์ได้ในที่เดียว
+            ยืนยันสิทธิ์สอบ ติดตามสถานะ ดูประกาศผล และรายงานตัวออนไลน์ได้ในที่เดียว
           </p>
           <div className="blur-in mt-8 flex justify-center" style={{ animationDelay: "280ms" }}>
             <Link href="/login" className="btn btn-lg">
@@ -192,7 +194,7 @@ export default function LandingPage() {
               ทุกขั้นตอน ทำได้ออนไลน์
             </h2>
             <p className="mt-4 text-balance text-lg leading-relaxed text-stone-500">
-              ตั้งแต่ยื่นสมัครสอบจนถึงรายงานตัว เข้าสู่ระบบด้วยเลขประจำตัวประชาชนเพื่อเริ่มต้น
+              ตั้งแต่ยืนยันสิทธิ์สอบจนถึงรายงานตัว เข้าสู่ระบบด้วยเลขประจำตัวประชาชนเพื่อเริ่มต้น
             </p>
           </div>
 
