@@ -4,17 +4,23 @@ import { useEffect, useState } from "react";
 import DatePicker, { registerLocale } from "react-datepicker";
 import { th } from "date-fns/locale";
 import { toast } from "sonner";
-import { CircleAlert, CircleCheck, Loader2, Save } from "lucide-react";
+import { Building2, CircleAlert, CircleCheck, Loader2, QrCode, Save } from "lucide-react";
 import { PageHeader, PageLoader } from "@/components/admin/ui";
 import { useIsViewer } from "@/hooks/use-is-viewer";
-import { DEFAULT_PAYMENT_PROGRAM, PAYMENT_SETTING_KEYS, defaultPaymentHeader, readPaymentSettings } from "@/lib/round2";
+import {
+  DEFAULT_PAYMENT_PROGRAM, PAYMENT_SETTING_KEYS, defaultPaymentHeader, readPaymentSettings, type PaymentMethod,
+} from "@/lib/round2";
 
 registerLocale("th", th);
 
 type Form = {
+  method: PaymentMethod;
   bankName: string;
   billerId: string;
   compCode: string;
+  transferBank: string;
+  transferAccountNo: string;
+  transferAccountName: string;
   amount: string;
   academicYear: string;
   start: Date | null;
@@ -40,9 +46,13 @@ const datePickerProps = {
 
 /** The settings as the API stores them; also used to tell whether the form has unsaved edits. */
 const toBody = (f: Form): Record<(typeof PAYMENT_SETTING_KEYS)[number], string> => ({
+  payment_method: f.method,
   payment_bank_name: f.bankName.trim(),
   payment_biller_id: f.billerId,
   payment_comp_code: f.compCode.trim(),
+  payment_transfer_bank: f.transferBank.trim(),
+  payment_transfer_account_no: f.transferAccountNo.trim(),
+  payment_transfer_account_name: f.transferAccountName.trim(),
   payment_amount: f.amount,
   payment_academic_year: f.academicYear.trim(),
   payment_start: f.start?.toISOString() ?? "",
@@ -50,6 +60,17 @@ const toBody = (f: Form): Record<(typeof PAYMENT_SETTING_KEYS)[number], string> 
   payment_header: f.header.trim(),
   payment_program: f.program.trim(),
 });
+
+/** Details of each method, without the amount (shared by both). */
+const detailsDone = (f: Form, m: PaymentMethod) =>
+  m === "bill"
+    ? f.billerId.length === 15
+    : !!(f.transferBank.trim() && f.transferAccountNo.trim() && f.transferAccountName.trim());
+
+const METHODS: { id: PaymentMethod; title: string; text: string; icon: typeof QrCode }[] = [
+  { id: "bill", title: "Bill Payment", text: "นักเรียนพิมพ์ใบแจ้งชำระ สแกน QR Code หรือบาร์โค้ดจ่ายผ่านธนาคาร", icon: QrCode },
+  { id: "transfer", title: "โอนเข้าบัญชีธนาคาร", text: "นักเรียนโอนเงินเข้าบัญชีของโครงการ แล้วแนบสลิป", icon: Building2 },
+];
 
 function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
   return (
@@ -62,9 +83,10 @@ function Section({ title, description, children }: { title: string; description?
 }
 
 /**
- * Bill-payment details printed on the students' payment slips for the round-2 exam fee. They
- * come from the project's agreement with its bank; the slip cannot be printed until the
- * Biller ID (15 digits) and the amount are set.
+ * How students pay the round-2 exam fee. Staff pick one method: the Bill Payment slip (needs the
+ * project's Biller ID, 15 digits) or a transfer to an ordinary bank account. Only the picked
+ * method's details are shown; the other's are kept, so switching back needs no retyping. The
+ * amount and payment window apply to both.
  */
 export default function PaymentSettingsPage() {
   const isViewer = useIsViewer();
@@ -78,9 +100,13 @@ export default function PaymentSettingsPage() {
       .then((map: Record<string, string>) => {
         const p = readPaymentSettings(map);
         const f: Form = {
+          method: p.method,
           bankName: p.bankName,
           billerId: p.billerId,
           compCode: p.compCode,
+          transferBank: p.transferBank,
+          transferAccountNo: p.transferAccountNo,
+          transferAccountName: p.transferAccountName,
           amount: p.amount ? String(p.amount) : "",
           academicYear: p.academicYear,
           start: p.start ? new Date(p.start) : null,
@@ -110,6 +136,10 @@ export default function PaymentSettingsPage() {
     e?.preventDefault();
     if (!form || !dirty) return;
     if (form.billerId && form.billerId.length !== 15) return void toast.error("Biller ID ต้องเป็นตัวเลข 15 หลัก");
+    const transferFields = [form.transferBank, form.transferAccountNo, form.transferAccountName].map((v) => v.trim());
+    if (transferFields.some(Boolean) && !transferFields.every(Boolean)) {
+      return void toast.error("กรอกบัญชีธนาคารให้ครบทั้งธนาคาร เลขบัญชี และชื่อบัญชี หรือเว้นว่างทั้งหมด");
+    }
     if (form.amount && !(Number(form.amount) > 0)) return void toast.error("จำนวนเงินไม่ถูกต้อง");
     if (form.start && form.end && form.start >= form.end) return void toast.error("วันเริ่มต้องก่อนวันสิ้นสุด");
     setSaving(true);
@@ -127,13 +157,20 @@ export default function PaymentSettingsPage() {
 
   if (!form) return <PageLoader />;
 
-  const ready = form.billerId.length === 15 && Number(form.amount) > 0;
+  const hasAmount = Number(form.amount) > 0;
+  const details = detailsDone(form, form.method);
+  const ready = details && hasAmount;
+  const missing = [
+    !details && (form.method === "bill" ? "Biller ID" : "บัญชีธนาคาร"),
+    !hasAmount && "ค่าธรรมเนียม",
+  ].filter(Boolean).join(" และ ");
+  const methodName = form.method === "bill" ? "พิมพ์ใบแจ้งชำระเงิน (Bill Payment)" : "โอนเงินเข้าบัญชีธนาคาร แล้วแนบสลิป";
 
   return (
     <form onSubmit={save} className="pb-8">
       <PageHeader
         title="ตั้งค่าการชำระเงิน"
-        description="ใบแจ้งชำระค่าธรรมเนียมสมัครสอบรอบสอง ที่นักเรียนพิมพ์ไปชำระที่ธนาคาร"
+        description="ค่าธรรมเนียมสมัครสอบรอบสอง ของนักเรียนที่เลือกชำระเงิน"
         actions={
           !isViewer && (
             <button type="submit" disabled={!dirty || saving} className="btn btn-dark btn-sm">
@@ -153,38 +190,121 @@ export default function PaymentSettingsPage() {
         {ready ? <CircleCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden /> : <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />}
         <span>
           {ready
-            ? "พร้อมใช้งาน: นักเรียนที่เลือกชำระค่าธรรมเนียมพิมพ์ใบแจ้งชำระเงินได้"
-            : "ยังไม่พร้อม: กรอก Biller ID และค่าธรรมเนียมก่อน ระหว่างนี้นักเรียนจะเห็นว่า “ยังไม่เปิดให้ชำระเงิน”"}
+            ? `พร้อมใช้งาน: นักเรียน${methodName}`
+            : `ยังไม่พร้อม: กรอก${missing}ก่อน ระหว่างนี้นักเรียนจะเห็นว่า “ยังไม่เปิดให้ชำระเงิน”`}
           {dirty && <b className="ml-1">(ยังไม่ได้บันทึก)</b>}
         </span>
       </div>
 
       <fieldset disabled={isViewer} className="space-y-5">
-        <Section title="บัญชี Bill Payment" description="ใช้ข้อมูลตามสัญญา Bill Payment ที่โครงการทำกับธนาคาร">
-          <div className="sm:col-span-2">
-            <label className="field-label" htmlFor="pay-biller">Biller ID (15 หลัก)</label>
-            <input
-              id="pay-biller"
-              className="field field-sm font-mono tabular-nums"
-              inputMode="numeric"
-              maxLength={15}
-              value={form.billerId}
-              onChange={(e) => set("billerId", e.target.value.replace(/\D/g, "").slice(0, 15))}
-              placeholder="เลขประจำตัวผู้เสียภาษี 13 หลัก + Suffix 2 หลัก"
-              aria-invalid={form.billerId.length > 0 && form.billerId.length !== 15}
-            />
-          </div>
-          <div>
-            <label className="field-label" htmlFor="pay-bank">ธนาคาร (ไม่บังคับ)</label>
-            <input id="pay-bank" className="field field-sm" value={form.bankName} onChange={(e) => set("bankName", e.target.value)} placeholder="เช่น ธนาคารกรุงไทย" />
-          </div>
-          <div>
-            <label className="field-label" htmlFor="pay-comp">COMP CODE (ไม่บังคับ)</label>
-            <input id="pay-comp" className="field field-sm font-mono" value={form.compCode} onChange={(e) => set("compCode", e.target.value)} />
-          </div>
-        </Section>
+        <section className="panel p-5 sm:p-6">
+          <h2 id="pay-method" className="text-base font-bold text-stone-900">วิธีรับชำระเงิน</h2>
+          <p className="mt-1 text-sm text-stone-500">นักเรียนจะเห็นเฉพาะวิธีที่เลือก สลับได้ตลอด ข้อมูลของแต่ละวิธีเก็บไว้แยกกัน</p>
 
-        <Section title="ค่าธรรมเนียมและช่วงเวลาชำระ" description="เว้นวันเริ่ม / วันสิ้นสุดว่างไว้ ถ้าไม่ต้องการจำกัดช่วงเวลา">
+          <div role="radiogroup" aria-labelledby="pay-method" className="mt-5 grid gap-3 sm:grid-cols-2">
+            {METHODS.map((m) => {
+              const on = form.method === m.id;
+              const done = detailsDone(form, m.id);
+              const Icon = m.icon;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => set("method", m.id)}
+                  className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ci-blue-500 disabled:cursor-not-allowed ${
+                    on ? "border-stone-900 bg-stone-50 ring-1 ring-stone-900" : "border-stone-200 hover:border-stone-300 hover:bg-stone-50"
+                  }`}
+                >
+                  <span
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                      on ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-500"
+                    }`}
+                  >
+                    <Icon className="h-5 w-5" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="font-bold text-stone-900">{m.title}</span>
+                      <span
+                        className={`rounded-full px-2 text-xs font-bold ${
+                          done ? "bg-ci-green-50 text-ci-green-800" : "bg-stone-100 text-stone-500"
+                        }`}
+                      >
+                        {done ? "กรอกข้อมูลแล้ว" : "ยังไม่ได้กรอกข้อมูล"}
+                      </span>
+                    </span>
+                    <span className="mt-1 block text-sm text-stone-500">{m.text}</span>
+                  </span>
+                  <span
+                    aria-hidden
+                    className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                      on ? "border-stone-900" : "border-stone-300"
+                    }`}
+                  >
+                    {on && <span className="h-2.5 w-2.5 rounded-full bg-stone-900" />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-6 grid gap-4 border-t border-stone-100 pt-6 sm:grid-cols-2">
+            {form.method === "bill" ? (
+              <>
+                <p className="text-sm font-bold text-stone-700 sm:col-span-2">ข้อมูลตามสัญญา Bill Payment ที่โครงการทำกับธนาคาร</p>
+                <div className="sm:col-span-2">
+                  <label className="field-label" htmlFor="pay-biller">Biller ID (15 หลัก)</label>
+                  <input
+                    id="pay-biller"
+                    className="field field-sm font-mono tabular-nums"
+                    inputMode="numeric"
+                    maxLength={15}
+                    value={form.billerId}
+                    onChange={(e) => set("billerId", e.target.value.replace(/\D/g, "").slice(0, 15))}
+                    placeholder="เลขประจำตัวผู้เสียภาษี 13 หลัก + Suffix 2 หลัก"
+                    aria-invalid={form.billerId.length > 0 && form.billerId.length !== 15}
+                  />
+                </div>
+                <div>
+                  <label className="field-label" htmlFor="pay-bank">ธนาคาร (ไม่บังคับ)</label>
+                  <input id="pay-bank" className="field field-sm" value={form.bankName} onChange={(e) => set("bankName", e.target.value)} placeholder="เช่น ธนาคารกรุงไทย" />
+                </div>
+                <div>
+                  <label className="field-label" htmlFor="pay-comp">COMP CODE (ไม่บังคับ)</label>
+                  <input id="pay-comp" className="field field-sm font-mono" value={form.compCode} onChange={(e) => set("compCode", e.target.value)} />
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-sm font-bold text-stone-700 sm:col-span-2">บัญชีที่ให้นักเรียนโอนเงินเข้า</p>
+                <div>
+                  <label className="field-label" htmlFor="pay-tr-bank">ธนาคาร</label>
+                  <input id="pay-tr-bank" className="field field-sm" value={form.transferBank} onChange={(e) => set("transferBank", e.target.value)} placeholder="เช่น ธนาคารกรุงไทย สาขามหาวิทยาลัยทักษิณ" />
+                </div>
+                <div>
+                  <label className="field-label" htmlFor="pay-tr-no">เลขบัญชี</label>
+                  <input
+                    id="pay-tr-no"
+                    className="field field-sm font-mono tabular-nums"
+                    inputMode="numeric"
+                    maxLength={20}
+                    value={form.transferAccountNo}
+                    onChange={(e) => set("transferAccountNo", e.target.value.replace(/[^\d-]/g, ""))}
+                    placeholder="เช่น 123-4-56789-0"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="field-label" htmlFor="pay-tr-name">ชื่อบัญชี</label>
+                  <input id="pay-tr-name" className="field field-sm" value={form.transferAccountName} onChange={(e) => set("transferAccountName", e.target.value)} placeholder="เช่น โครงการ วมว. มหาวิทยาลัยทักษิณ" />
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+
+        <Section title="ค่าธรรมเนียมและช่วงเวลาชำระ" description="ใช้กับทั้งสองวิธี เว้นวันเริ่ม / วันสิ้นสุดว่างไว้ ถ้าไม่ต้องการจำกัดช่วงเวลา">
           <div>
             <label className="field-label" htmlFor="pay-amount">ค่าธรรมเนียม (บาท)</label>
             <input
@@ -210,23 +330,25 @@ export default function PaymentSettingsPage() {
           </div>
         </Section>
 
-        <Section title="ข้อความบนใบแจ้งชำระ" description="เว้นว่างเพื่อใช้ข้อความเริ่มต้น (ที่แสดงจาง ๆ ในช่อง)">
-          <div className="sm:col-span-2">
-            <label className="field-label" htmlFor="pay-header">หัวเอกสาร (บรรทัดละหนึ่งข้อความ)</label>
-            <textarea
-              id="pay-header"
-              rows={4}
-              className="field field-sm h-auto py-2 leading-6"
-              value={form.header}
-              onChange={(e) => set("header", e.target.value)}
-              placeholder={defaultPaymentHeader(form.academicYear).join("\n")}
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="field-label" htmlFor="pay-program">สมัครสอบเข้าโรงเรียน</label>
-            <input id="pay-program" className="field field-sm" value={form.program} onChange={(e) => set("program", e.target.value)} placeholder={DEFAULT_PAYMENT_PROGRAM} />
-          </div>
-        </Section>
+        {form.method === "bill" && (
+          <Section title="ข้อความบนใบแจ้งชำระ" description="เว้นว่างเพื่อใช้ข้อความเริ่มต้น (ที่แสดงจาง ๆ ในช่อง)">
+            <div className="sm:col-span-2">
+              <label className="field-label" htmlFor="pay-header">หัวเอกสาร (บรรทัดละหนึ่งข้อความ)</label>
+              <textarea
+                id="pay-header"
+                rows={4}
+                className="field field-sm h-auto py-2 leading-6"
+                value={form.header}
+                onChange={(e) => set("header", e.target.value)}
+                placeholder={defaultPaymentHeader(form.academicYear).join("\n")}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="field-label" htmlFor="pay-program">สมัครสอบเข้าโรงเรียน</label>
+              <input id="pay-program" className="field field-sm" value={form.program} onChange={(e) => set("program", e.target.value)} placeholder={DEFAULT_PAYMENT_PROGRAM} />
+            </div>
+          </Section>
+        )}
       </fieldset>
     </form>
   );
