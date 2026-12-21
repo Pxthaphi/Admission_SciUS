@@ -34,9 +34,16 @@ const actionLabels: Record<string, string> = {
   UPDATE_SETTINGS: "เปลี่ยนการตั้งค่าระบบ",
   IMPORT_STUDENTS: "นำเข้านักเรียนจากไฟล์",
   IMPORT_EXAM_ROOMS: "นำเข้าห้องสอบจากไฟล์",
+  UPDATE_PROFILE: "นักเรียนแก้ข้อมูลส่วนตัว",
+  UPLOAD_DOCUMENT: "แนบเอกสาร",
+  REPLACE_DOCUMENT: "แนบเอกสารใหม่แทนฉบับเดิม",
+  DELETE_DOCUMENT: "ลบเอกสาร",
+  UPDATE_ROUND2_CHOICE: "เลือกสิทธิ์สอบ / ค่าธรรมเนียม",
+  RESTORE_PROFILE: "กู้ข้อมูลนักเรียนที่หาย",
 };
 
 const tableLabels: Record<string, string> = {
+  Document: "การยื่นเอกสาร",
   DocumentReview: "ตรวจสอบเอกสาร",
   ExamEligibility: "สิทธิ์สอบ",
   ExamResult: "ผลสอบ",

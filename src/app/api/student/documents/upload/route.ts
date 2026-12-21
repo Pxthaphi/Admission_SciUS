@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { putFile, removeFile } from "@/lib/storage";
 import { LEGACY_ENROLLMENT_DOC_TYPES } from "@/lib/enrollment-docs";
+import { documentLabel, writeAuditLog } from "@/lib/audit";
 
 // Folder per document type (English for storage compatibility)
 const folderMap: Record<string, string> = {
@@ -67,14 +68,22 @@ export async function POST(req: NextRequest) {
 
   // Store the relative path, not a full URL
   const existing = await prisma.document.findFirst({ where: { studentId, type: type as never } });
-  if (existing) {
-    if (existing.fileUrl && existing.fileUrl !== filePath) await removeFile(existing.fileUrl);
-    const doc = await prisma.document.update({ where: { id: existing.id }, data: { fileUrl: filePath, uploadedAt: new Date() } });
-    return NextResponse.json(doc);
-  }
+  const doc = existing
+    ? await prisma.document.update({ where: { id: existing.id }, data: { fileUrl: filePath, uploadedAt: new Date() } })
+    : await prisma.document.create({ data: { studentId, type: type as never, fileUrl: filePath } });
+  if (existing?.fileUrl && existing.fileUrl !== filePath) await removeFile(existing.fileUrl);
 
-  const doc = await prisma.document.create({ data: { studentId, type: type as never, fileUrl: filePath } });
-  return NextResponse.json(doc, { status: 201 });
+  await writeAuditLog({
+    userId: studentId,
+    userRole: "student",
+    action: existing ? "REPLACE_DOCUMENT" : "UPLOAD_DOCUMENT",
+    targetTable: "Document",
+    targetId: studentId,
+    oldValue: existing ? { document: documentLabel(type), file: existing.fileUrl, uploadedAt: existing.uploadedAt } : null,
+    newValue: { document: documentLabel(type), file: doc.fileUrl, uploadedAt: doc.uploadedAt },
+  });
+
+  return NextResponse.json(doc, { status: existing ? 200 : 201 });
 }
 
 const ROUND2_TYPES = { INTENT_CONFIRM: 1, INTENT_WAIVE: 1, FEE_PAYMENT: 1, FEE_EXEMPT: 1 };

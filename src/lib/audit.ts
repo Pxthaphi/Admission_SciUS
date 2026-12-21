@@ -1,4 +1,9 @@
 import { prisma } from "@/lib/prisma";
+import { ROUND2_DOC_LABELS } from "@/lib/round2";
+import { ENROLLMENT_DOC_LABELS } from "@/lib/enrollment-docs";
+
+/** Thai name of a document type, as staff read it in the history. */
+export const documentLabel = (type: string) => ROUND2_DOC_LABELS[type] ?? ENROLLMENT_DOC_LABELS[type] ?? type;
 
 type AuditParams = {
   userId: number;

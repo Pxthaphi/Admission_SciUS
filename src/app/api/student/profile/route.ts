@@ -83,14 +83,20 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const parsed = profileUpdate.safeParse(await req.json().catch(() => null));
+  const raw = await req.json().catch(() => null);
+  const parsed = profileUpdate.safeParse(raw);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     return NextResponse.json({ error: issue?.message ?? "ข้อมูลไม่ถูกต้อง", field: issue?.path[0] }, { status: 400 });
   }
 
-  // Only keys that were sent are changed
-  const { dateOfBirth, ...rest } = parsed.data;
+  // Only keys that were sent are changed. Zod 4 still runs each field's transform when its key
+  // is absent, so the parsed object carries `null` for every field of the other sections;
+  // writing those would wipe what the student saved there.
+  const sent = Object.fromEntries(
+    Object.entries(parsed.data).filter(([k]) => Object.prototype.hasOwnProperty.call(raw, k)),
+  ) as typeof parsed.data;
+  const { dateOfBirth, ...rest } = sent;
   const data = {
     ...rest,
     ...(dateOfBirth !== undefined ? { dateOfBirth: dateOfBirth ? new Date(`${dateOfBirth}T00:00:00.000Z`) : null } : {}),

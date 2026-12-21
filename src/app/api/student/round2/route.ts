@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { writeAuditLog } from "@/lib/audit";
 import {
   PAYMENT_SETTING_KEYS, effectiveFeeOption, effectiveIntent, paymentReady, readPaymentSettings,
 } from "@/lib/round2";
@@ -92,6 +93,22 @@ export async function PUT(req: NextRequest) {
   }
 
   await prisma.student.update({ where: { id: studentId }, data });
+
+  await writeAuditLog({
+    userId: studentId,
+    userRole: "student",
+    action: "UPDATE_ROUND2_CHOICE",
+    targetTable: "Document",
+    targetId: studentId,
+    oldValue: {
+      ...(data.intentStatus ? { intentStatus: current.intent } : {}),
+      ...(data.feeOption ? { feeOption: current.feeOption } : {}),
+    },
+    newValue: {
+      ...(data.intentStatus ? { intentStatus: data.intentStatus } : {}),
+      ...(data.feeOption ? { feeOption: data.feeOption } : {}),
+    },
+  });
 
   // A changed choice is a new submission: make sure staff see it (again) in the review queue
   await prisma.documentReview.upsert({
