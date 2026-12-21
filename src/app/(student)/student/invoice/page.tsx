@@ -7,7 +7,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   DEFAULT_PAYMENT_PROGRAM, PAYMENT_SETTING_KEYS, bahtText, billPaymentData, defaultPaymentHeader, effectiveIntent,
-  paymentReady, readPaymentSettings,
+  paymentMethod, readPaymentSettings,
 } from "@/lib/round2";
 import { Banner } from "@/components/student/ui";
 import { panel, quietButton } from "@/components/student/styles";
@@ -102,7 +102,8 @@ export default async function InvoicePage() {
   const intent = effectiveIntent(student.intentStatus, student.documents.map((d) => d.type as string));
   const blocked =
     intent === "WAIVED" ? "สละสิทธิ์แล้ว ไม่ต้องชำระค่าธรรมเนียม"
-    : !paymentReady(pay) ? "ยังไม่เปิดให้พิมพ์ใบแจ้งชำระเงิน"
+    : pay.method === "transfer" ? "ชำระโดยโอนเงินเข้าบัญชี ดูเลขบัญชีได้ที่หน้าหลัก"
+    : paymentMethod(pay) !== "bill" ? "ยังไม่เปิดให้พิมพ์ใบแจ้งชำระเงิน"
     : !student.examId ? "ยังไม่มีเลขประจำตัวสอบ กรุณาติดต่อเจ้าหน้าที่"
     : null;
 

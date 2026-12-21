@@ -64,7 +64,14 @@ export const PAYMENT_SETTING_KEYS = [
   "payment_academic_year",
   "payment_header",
   "payment_program",
+  "payment_transfer_bank",
+  "payment_transfer_account_no",
+  "payment_transfer_account_name",
+  "payment_method",
 ] as const;
+
+/** "bill": students print the Bill Payment slip; "transfer": they transfer to the bank account. */
+export type PaymentMethod = "bill" | "transfer";
 
 export type PaymentSettings = {
   billerId: string;
@@ -78,6 +85,12 @@ export type PaymentSettings = {
   header: string[];
   /** "สมัครสอบเข้าโรงเรียน" on the slip. */
   program: string;
+  /** An ordinary bank account, for when the project has no Bill Payment agreement. */
+  transferBank: string;
+  transferAccountNo: string;
+  transferAccountName: string;
+  /** The method staff picked; inferred from what is filled in for settings saved before the choice existed. */
+  method: PaymentMethod;
 };
 
 export const defaultPaymentHeader = (academicYear: string) => [
@@ -99,11 +112,33 @@ export function readPaymentSettings(map: Record<string, string | undefined>): Pa
     academicYear: map.payment_academic_year ?? "",
     header: (map.payment_header ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean),
     program: (map.payment_program ?? "").trim(),
+    transferBank: (map.payment_transfer_bank ?? "").trim(),
+    transferAccountNo: (map.payment_transfer_account_no ?? "").trim(),
+    transferAccountName: (map.payment_transfer_account_name ?? "").trim(),
+    method:
+      map.payment_method === "bill" || map.payment_method === "transfer"
+        ? map.payment_method
+        : (map.payment_biller_id ?? "").replace(/\D/g, "").length !== 15 &&
+            map.payment_transfer_bank && map.payment_transfer_account_no && map.payment_transfer_account_name
+          ? "transfer"
+          : "bill",
   };
 }
 
 /** A slip can be printed once the Biller ID (15 digits) and the amount are set. */
 export const paymentReady = (p: PaymentSettings) => p.billerId.length === 15 && p.amount > 0;
+
+/** Bank, account number and account name all set. */
+export const transferAccountSet = (p: PaymentSettings) => !!(p.transferBank && p.transferAccountNo && p.transferAccountName);
+
+/** The picked method once its details and the amount are filled in; null until then. */
+export const methodReady = (p: PaymentSettings, method: PaymentMethod) =>
+  method === "bill" ? paymentReady(p) : p.amount > 0 && transferAccountSet(p);
+
+/** How students pay now: the method staff picked, or null while it is not ready. */
+export function paymentMethod(p: PaymentSettings): PaymentMethod | null {
+  return methodReady(p, p.method) ? p.method : null;
+}
 
 /** Ref 1 / Ref 2 printed on the slip and encoded in the barcode and QR. */
 export function paymentRefs(student: { examId: string | null; nationalId: string }) {

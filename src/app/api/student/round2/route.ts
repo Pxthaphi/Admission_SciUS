@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { writeAuditLog } from "@/lib/audit";
 import {
-  PAYMENT_SETTING_KEYS, effectiveFeeOption, effectiveIntent, paymentReady, readPaymentSettings,
+  PAYMENT_SETTING_KEYS, effectiveFeeOption, effectiveIntent, paymentMethod, readPaymentSettings,
 } from "@/lib/round2";
 
 async function load(studentId: number) {
@@ -23,6 +23,7 @@ async function load(studentId: number) {
   if (!student) return null;
   const uploaded = student.documents.map((d) => d.type as string);
   const payment = readPaymentSettings(Object.fromEntries(settings.map((s) => [s.key, s.value])));
+  const method = paymentMethod(payment);
   return {
     intent: effectiveIntent(student.intentStatus, uploaded),
     intentAt: student.intentAt,
@@ -34,7 +35,13 @@ async function load(studentId: number) {
       revisionDocTypes: student.documentReview?.revisionDocTypes ?? [],
     },
     payment: {
-      ready: paymentReady(payment),
+      ready: method !== null,
+      method,
+      // Only sent when students are to transfer to it
+      transfer:
+        method === "transfer"
+          ? { bank: payment.transferBank, accountNo: payment.transferAccountNo, accountName: payment.transferAccountName }
+          : null,
       amount: payment.amount,
       start: payment.start,
       end: payment.end,
