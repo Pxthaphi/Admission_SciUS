@@ -129,6 +129,7 @@ docker compose up -d --build
 
 `migrate` จะรัน migration ใหม่ให้เองก่อนเว็บเริ่ม ข้อมูลเดิมยังอยู่
 ใน Dokploy แค่กด Deploy ใหม่ (หรือเปิด Auto Deploy)
+ถ้าเวอร์ชันใหม่มีสคริปต์ที่ต้องรันครั้งเดียว จะบอกไว้ในหัวข้อ "สคริปต์ดูแลระบบ" ของ [README.md](README.md) รันด้วย `docker compose run --rm migrate bun run scripts/<ชื่อไฟล์>`
 
 ## สำรองและกู้คืนข้อมูล
 
