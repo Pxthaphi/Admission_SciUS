@@ -40,7 +40,12 @@ async function load(studentId: number) {
       // Only sent when students are to transfer to it
       transfer:
         method === "transfer"
-          ? { bank: payment.transferBank, accountNo: payment.transferAccountNo, accountName: payment.transferAccountName }
+          ? {
+              bank: payment.transferBank,
+              branch: payment.transferBranch,
+              accountNo: payment.transferAccountNo,
+              accountName: payment.transferAccountName,
+            }
           : null,
       amount: payment.amount,
       start: payment.start,

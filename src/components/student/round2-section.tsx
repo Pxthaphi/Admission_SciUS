@@ -8,7 +8,7 @@ import {
   Printer, ReceiptText, RefreshCw,
 } from "lucide-react";
 import { Banner, FileSlot, thDateTime } from "@/components/student/ui";
-import { CopyButton } from "@/app/(student)/student/invoice/copy-button";
+import { BankTransferCard } from "@/components/shared/bank-transfer-card";
 
 type Doc = { type: string; fileUrl: string; uploadedAt: string };
 type Round2 = {
@@ -21,7 +21,7 @@ type Round2 = {
     ready: boolean;
     /** "bill": print the Bill Payment slip; "transfer": transfer to the bank account. */
     method: "bill" | "transfer" | null;
-    transfer: { bank: string; accountNo: string; accountName: string } | null;
+    transfer: { bank: string; branch: string; accountNo: string; accountName: string } | null;
     amount: number;
     start: string | null;
     end: string | null;
@@ -261,24 +261,16 @@ export function Round2Section() {
             {data.feeOption === "PAY" && (
               <div className="mt-4 space-y-4">
                 {data.payment.method === "transfer" && data.payment.transfer ? (
-                  <div className="rounded-2xl bg-stone-50 p-4">
-                    <p className="font-bold text-stone-900">โอนเงินเข้าบัญชี</p>
+                  <div>
+                    <p className="font-bold text-stone-900">โอนเงินเข้าบัญชีนี้</p>
                     <p className="mt-1 text-sm text-stone-500">
-                      {data.payment.amount ? `จำนวน ${data.payment.amount.toLocaleString("th-TH")} บาท` : ""}
+                      โอนตามยอดด้านล่าง
                       {data.payment.start && data.payment.end ? ` ภายใน ${thDate(data.payment.start)} – ${thDate(data.payment.end)}` : ""}
-                      {" "}แล้วแนบสลิปด้านล่าง
+                      {" "}แล้วแนบสลิปในช่องถัดไป
                     </p>
-                    <dl className="mt-4 grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-6">
-                      <dt className="text-sm text-stone-500 sm:pt-0.5">ธนาคาร</dt>
-                      <dd className="-mt-2 font-bold text-stone-900 sm:mt-0">{data.payment.transfer.bank}</dd>
-                      <dt className="text-sm text-stone-500 sm:pt-2.5">เลขบัญชี</dt>
-                      <dd className="-mt-2 flex items-center gap-3 sm:mt-0">
-                        <span className="font-mono text-xl font-bold tabular-nums tracking-wide text-stone-900">{data.payment.transfer.accountNo}</span>
-                        <CopyButton value={data.payment.transfer.accountNo.replace(/\D/g, "")} label="เลขบัญชี" />
-                      </dd>
-                      <dt className="text-sm text-stone-500 sm:pt-0.5">ชื่อบัญชี</dt>
-                      <dd className="-mt-2 font-bold text-stone-900 sm:mt-0">{data.payment.transfer.accountName}</dd>
-                    </dl>
+                    <div className="mt-4 max-w-md">
+                      <BankTransferCard {...data.payment.transfer} amount={data.payment.amount || undefined} />
+                    </div>
                   </div>
                 ) : (
                 <div className="flex flex-col gap-4 rounded-2xl bg-stone-50 p-4 sm:flex-row sm:items-center">

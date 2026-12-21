@@ -14,7 +14,7 @@ import { panel, quietButton } from "@/components/student/styles";
 import { cn } from "@/lib/utils";
 import { PrintButton } from "./print-button";
 import { FitPaper } from "./fit-paper";
-import { CopyButton } from "./copy-button";
+import { CopyButton } from "@/components/shared/copy-button";
 import { QrCardButton } from "./qr-card";
 
 export const dynamic = "force-dynamic";

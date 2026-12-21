@@ -67,6 +67,7 @@ export const PAYMENT_SETTING_KEYS = [
   "payment_transfer_bank",
   "payment_transfer_account_no",
   "payment_transfer_account_name",
+  "payment_transfer_branch",
   "payment_method",
 ] as const;
 
@@ -86,7 +87,9 @@ export type PaymentSettings = {
   /** "สมัครสอบเข้าโรงเรียน" on the slip. */
   program: string;
   /** An ordinary bank account, for when the project has no Bill Payment agreement. */
+  /** Bank id from lib/banks (older settings: the bank's name typed in). */
   transferBank: string;
+  transferBranch: string;
   transferAccountNo: string;
   transferAccountName: string;
   /** The method staff picked; inferred from what is filled in for settings saved before the choice existed. */
@@ -113,6 +116,7 @@ export function readPaymentSettings(map: Record<string, string | undefined>): Pa
     header: (map.payment_header ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean),
     program: (map.payment_program ?? "").trim(),
     transferBank: (map.payment_transfer_bank ?? "").trim(),
+    transferBranch: (map.payment_transfer_branch ?? "").trim(),
     transferAccountNo: (map.payment_transfer_account_no ?? "").trim(),
     transferAccountName: (map.payment_transfer_account_name ?? "").trim(),
     method:

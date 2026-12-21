@@ -5,7 +5,7 @@ import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
 
 /** Copies a reference number, for typing it into a bank app by hand. */
-export function CopyButton({ value, label }: { value: string; label: string }) {
+export function CopyButton({ value, label, className }: { value: string; label: string; /** Replaces the default stone colours (e.g. on a coloured card). */ className?: string }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -21,9 +21,11 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
         }
       }}
       aria-label={`คัดลอก${label}`}
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-600 transition-colors hover:bg-stone-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ci-blue-500"
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ci-blue-500 ${
+        className ?? "bg-stone-100 text-stone-600 hover:bg-stone-200"
+      }`}
     >
-      {done ? <Check aria-hidden className="h-4 w-4 text-ci-green-700" /> : <Copy aria-hidden className="h-4 w-4" />}
+      {done ? <Check aria-hidden className={`h-4 w-4 ${className ? "" : "text-ci-green-700"}`} /> : <Copy aria-hidden className="h-4 w-4" />}
     </button>
   );
 }

@@ -6,6 +6,8 @@ import { th } from "date-fns/locale";
 import { toast } from "sonner";
 import { Building2, CircleAlert, CircleCheck, Loader2, QrCode, Save } from "lucide-react";
 import { PageHeader, PageLoader } from "@/components/admin/ui";
+import { BankLogo, BankTransferCard } from "@/components/shared/bank-transfer-card";
+import { BANKS, findBank } from "@/lib/banks";
 import { useIsViewer } from "@/hooks/use-is-viewer";
 import {
   DEFAULT_PAYMENT_PROGRAM, PAYMENT_SETTING_KEYS, defaultPaymentHeader, readPaymentSettings, type PaymentMethod,
@@ -19,6 +21,7 @@ type Form = {
   billerId: string;
   compCode: string;
   transferBank: string;
+  transferBranch: string;
   transferAccountNo: string;
   transferAccountName: string;
   amount: string;
@@ -51,6 +54,7 @@ const toBody = (f: Form): Record<(typeof PAYMENT_SETTING_KEYS)[number], string> 
   payment_biller_id: f.billerId,
   payment_comp_code: f.compCode.trim(),
   payment_transfer_bank: f.transferBank.trim(),
+  payment_transfer_branch: f.transferBranch.trim(),
   payment_transfer_account_no: f.transferAccountNo.trim(),
   payment_transfer_account_name: f.transferAccountName.trim(),
   payment_amount: f.amount,
@@ -99,12 +103,17 @@ export default function PaymentSettingsPage() {
       .then((r) => r.json())
       .then((map: Record<string, string>) => {
         const p = readPaymentSettings(map);
+        // Settings typed before the bank list: "ธนาคารกรุงไทย สาขา..." becomes the bank and the branch
+        const bank = findBank(p.transferBank);
+        const typedBranch =
+          bank && p.transferBank !== bank.id ? p.transferBank.slice(bank.th.length).trim().replace(/^สาขา\s*/, "") : "";
         const f: Form = {
           method: p.method,
           bankName: p.bankName,
           billerId: p.billerId,
           compCode: p.compCode,
-          transferBank: p.transferBank,
+          transferBank: bank?.id ?? p.transferBank,
+          transferBranch: p.transferBranch || typedBranch,
           transferAccountNo: p.transferAccountNo,
           transferAccountName: p.transferAccountName,
           amount: p.amount ? String(p.amount) : "",
@@ -164,6 +173,23 @@ export default function PaymentSettingsPage() {
     !details && (form.method === "bill" ? "Biller ID" : "บัญชีธนาคาร"),
     !hasAmount && "ค่าธรรมเนียม",
   ].filter(Boolean).join(" และ ");
+  const amountField = (
+    <div>
+      <label className="field-label" htmlFor="pay-amount">ค่าธรรมเนียม (ยอดที่ให้ชำระ)</label>
+      <div className="relative">
+        <input
+          id="pay-amount"
+          className="field field-sm pr-12 tabular-nums"
+          inputMode="decimal"
+          value={form.amount}
+          onChange={(e) => set("amount", e.target.value.replace(/[^\d.]/g, ""))}
+          placeholder="เช่น 200"
+        />
+        <span aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-stone-400">บาท</span>
+      </div>
+      <p className="mt-1 text-xs text-stone-500">ใช้ยอดเดียวกันทั้งสองวิธี</p>
+    </div>
+  );
   const methodName = form.method === "bill" ? "พิมพ์ใบแจ้งชำระเงิน (Bill Payment)" : "โอนเงินเข้าบัญชีธนาคาร แล้วแนบสลิป";
 
   return (
@@ -250,72 +276,95 @@ export default function PaymentSettingsPage() {
             })}
           </div>
 
-          <div className="mt-6 grid gap-4 border-t border-stone-100 pt-6 sm:grid-cols-2">
+          <div className="mt-6 border-t border-stone-100 pt-6">
             {form.method === "bill" ? (
-              <>
-                <p className="text-sm font-bold text-stone-700 sm:col-span-2">ข้อมูลตามสัญญา Bill Payment ที่โครงการทำกับธนาคาร</p>
-                <div className="sm:col-span-2">
-                  <label className="field-label" htmlFor="pay-biller">Biller ID (15 หลัก)</label>
-                  <input
-                    id="pay-biller"
-                    className="field field-sm font-mono tabular-nums"
-                    inputMode="numeric"
-                    maxLength={15}
-                    value={form.billerId}
-                    onChange={(e) => set("billerId", e.target.value.replace(/\D/g, "").slice(0, 15))}
-                    placeholder="เลขประจำตัวผู้เสียภาษี 13 หลัก + Suffix 2 หลัก"
-                    aria-invalid={form.billerId.length > 0 && form.billerId.length !== 15}
-                  />
-                </div>
-                <div>
-                  <label className="field-label" htmlFor="pay-bank">ธนาคาร (ไม่บังคับ)</label>
-                  <input id="pay-bank" className="field field-sm" value={form.bankName} onChange={(e) => set("bankName", e.target.value)} placeholder="เช่น ธนาคารกรุงไทย" />
-                </div>
-                <div>
-                  <label className="field-label" htmlFor="pay-comp">COMP CODE (ไม่บังคับ)</label>
-                  <input id="pay-comp" className="field field-sm font-mono" value={form.compCode} onChange={(e) => set("compCode", e.target.value)} />
-                </div>
-              </>
+              <div className="grid gap-4 sm:grid-cols-2">
+                  <p className="text-sm font-bold text-stone-700 sm:col-span-2">ข้อมูลตามสัญญา Bill Payment ที่โครงการทำกับธนาคาร</p>
+                  <div className="sm:col-span-2">
+                    <label className="field-label" htmlFor="pay-biller">Biller ID (15 หลัก)</label>
+                    <input
+                      id="pay-biller"
+                      className="field field-sm font-mono tabular-nums"
+                      inputMode="numeric"
+                      maxLength={15}
+                      value={form.billerId}
+                      onChange={(e) => set("billerId", e.target.value.replace(/\D/g, "").slice(0, 15))}
+                      placeholder="เลขประจำตัวผู้เสียภาษี 13 หลัก + Suffix 2 หลัก"
+                      aria-invalid={form.billerId.length > 0 && form.billerId.length !== 15}
+                    />
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="pay-bank">ธนาคาร (ไม่บังคับ)</label>
+                    <input id="pay-bank" className="field field-sm" value={form.bankName} onChange={(e) => set("bankName", e.target.value)} placeholder="เช่น ธนาคารกรุงไทย" />
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="pay-comp">COMP CODE (ไม่บังคับ)</label>
+                    <input id="pay-comp" className="field field-sm font-mono" value={form.compCode} onChange={(e) => set("compCode", e.target.value)} />
+                  </div>
+                {amountField}
+              </div>
             ) : (
-              <>
-                <p className="text-sm font-bold text-stone-700 sm:col-span-2">บัญชีที่ให้นักเรียนโอนเงินเข้า</p>
-                <div>
-                  <label className="field-label" htmlFor="pay-tr-bank">ธนาคาร</label>
-                  <input id="pay-tr-bank" className="field field-sm" value={form.transferBank} onChange={(e) => set("transferBank", e.target.value)} placeholder="เช่น ธนาคารกรุงไทย สาขามหาวิทยาลัยทักษิณ" />
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)] lg:items-start xl:gap-10">
+                <div className="grid content-start gap-4 sm:grid-cols-2">
+                    <p className="text-sm font-bold text-stone-700 sm:col-span-2">บัญชีที่ให้นักเรียนโอนเงินเข้า</p>
+                    <div>
+                      <label className="field-label" htmlFor="pay-tr-bank">ธนาคาร</label>
+                      <div className="flex items-center gap-2">
+                        <BankLogo bank={findBank(form.transferBank)} size={36} />
+                        <select
+                          id="pay-tr-bank"
+                          className="field field-sm min-w-0 flex-1"
+                          value={findBank(form.transferBank)?.id ?? ""}
+                          onChange={(e) => set("transferBank", e.target.value)}
+                        >
+                          <option value="">เลือกธนาคาร</option>
+                          {BANKS.map((b) => (
+                            <option key={b.id} value={b.id}>{b.th} ({b.id})</option>
+                          ))}
+                        </select>
+                      </div>
+                      {form.transferBank && !findBank(form.transferBank) && (
+                        <p className="mt-1 text-sm text-ci-yellow-900">เดิมพิมพ์ไว้ว่า “{form.transferBank}” เลือกธนาคารจากรายการอีกครั้ง</p>
+                      )}
+                    </div>
+                    <div>
+                      <label className="field-label" htmlFor="pay-tr-branch">สาขา (ไม่บังคับ)</label>
+                      <input id="pay-tr-branch" className="field field-sm" value={form.transferBranch} onChange={(e) => set("transferBranch", e.target.value)} placeholder="เช่น มหาวิทยาลัยทักษิณ" />
+                    </div>
+                    <div>
+                      <label className="field-label" htmlFor="pay-tr-no">เลขบัญชี</label>
+                      <input
+                        id="pay-tr-no"
+                        className="field field-sm font-mono tabular-nums"
+                        inputMode="numeric"
+                        maxLength={20}
+                        value={form.transferAccountNo}
+                        onChange={(e) => set("transferAccountNo", e.target.value.replace(/[^\d-]/g, ""))}
+                        placeholder="เช่น 123-4-56789-0"
+                      />
+                    </div>
+                    <div>
+                      <label className="field-label" htmlFor="pay-tr-name">ชื่อบัญชี</label>
+                      <input id="pay-tr-name" className="field field-sm" value={form.transferAccountName} onChange={(e) => set("transferAccountName", e.target.value)} placeholder="เช่น โครงการ วมว. มหาวิทยาลัยทักษิณ" />
+                    </div>
+                  {amountField}
                 </div>
-                <div>
-                  <label className="field-label" htmlFor="pay-tr-no">เลขบัญชี</label>
-                  <input
-                    id="pay-tr-no"
-                    className="field field-sm font-mono tabular-nums"
-                    inputMode="numeric"
-                    maxLength={20}
-                    value={form.transferAccountNo}
-                    onChange={(e) => set("transferAccountNo", e.target.value.replace(/[^\d-]/g, ""))}
-                    placeholder="เช่น 123-4-56789-0"
+                <div className="lg:sticky lg:top-6">
+                  <p className="field-label">ตัวอย่างที่นักเรียนเห็น</p>
+                  <BankTransferCard
+                    bank={form.transferBank}
+                    branch={form.transferBranch}
+                    accountNo={form.transferAccountNo}
+                    accountName={form.transferAccountName}
+                    amount={Number(form.amount) || undefined}
                   />
                 </div>
-                <div className="sm:col-span-2">
-                  <label className="field-label" htmlFor="pay-tr-name">ชื่อบัญชี</label>
-                  <input id="pay-tr-name" className="field field-sm" value={form.transferAccountName} onChange={(e) => set("transferAccountName", e.target.value)} placeholder="เช่น โครงการ วมว. มหาวิทยาลัยทักษิณ" />
-                </div>
-              </>
+              </div>
             )}
           </div>
         </section>
 
-        <Section title="ค่าธรรมเนียมและช่วงเวลาชำระ" description="ใช้กับทั้งสองวิธี เว้นวันเริ่ม / วันสิ้นสุดว่างไว้ ถ้าไม่ต้องการจำกัดช่วงเวลา">
-          <div>
-            <label className="field-label" htmlFor="pay-amount">ค่าธรรมเนียม (บาท)</label>
-            <input
-              id="pay-amount"
-              className="field field-sm tabular-nums"
-              inputMode="decimal"
-              value={form.amount}
-              onChange={(e) => set("amount", e.target.value.replace(/[^\d.]/g, ""))}
-              placeholder="เช่น 200"
-            />
-          </div>
+        <Section title="ปีการศึกษาและช่วงเวลาชำระ" description="ใช้กับทั้งสองวิธี เว้นวันเริ่ม / วันสิ้นสุดว่างไว้ ถ้าไม่ต้องการจำกัดช่วงเวลา">
           <div>
             <label className="field-label" htmlFor="pay-year">ปีการศึกษา</label>
             <input id="pay-year" className="field field-sm tabular-nums" inputMode="numeric" maxLength={4} value={form.academicYear} onChange={(e) => set("academicYear", e.target.value.replace(/\D/g, ""))} placeholder="เช่น 2570" />
