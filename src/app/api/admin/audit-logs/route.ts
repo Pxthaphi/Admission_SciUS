@@ -32,15 +32,22 @@ export async function GET(req: NextRequest) {
   ]);
 
   // Resolve user names
-  const adminIds = [...new Set(logs.filter((l) => l.userRole !== "student").map((l) => l.userId))];
+  const adminIds = [...new Set(logs.filter((l) => l.userRole !== "student" && l.userRole !== "system").map((l) => l.userId))];
   const admins = adminIds.length > 0
     ? await prisma.admin.findMany({ where: { id: { in: adminIds } }, select: { id: true, fullName: true } })
     : [];
   const adminMap = Object.fromEntries(admins.map((a) => [a.id, a.fullName]));
+  const studentIds = [...new Set(logs.filter((l) => l.userRole === "student").map((l) => l.userId))];
+  const students = studentIds.length > 0
+    ? await prisma.student.findMany({ where: { id: { in: studentIds } }, select: { id: true, prefix: true, firstName: true, lastName: true } })
+    : [];
+  const studentMap = Object.fromEntries(students.map((s) => [s.id, `${s.prefix ?? ""}${s.firstName} ${s.lastName}`]));
 
   const data = logs.map((l) => ({
     ...l,
-    userName: adminMap[l.userId] || `User #${l.userId}`,
+    userName:
+      l.userRole === "system" ? "ระบบ"
+      : (l.userRole === "student" ? studentMap[l.userId] : adminMap[l.userId]) || `User #${l.userId}`,
   }));
 
   return NextResponse.json({ data, total, page, limit });

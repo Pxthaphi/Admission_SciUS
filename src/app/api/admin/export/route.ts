@@ -5,7 +5,7 @@ import ExcelJS from "exceljs";
 import jsPDF from "jspdf";
 import fs from "fs";
 import path from "path";
-import { effectiveFeeOption, effectiveIntent } from "@/lib/round2";
+import { effectiveFeeOption, effectiveIntent, round2DocTypes } from "@/lib/round2";
 import { ENROLLMENT_DOC_TYPES, countEnrollmentDocs } from "@/lib/enrollment-docs";
 
 const statusLabels: Record<string, string> = {
@@ -37,6 +37,23 @@ function exportedAt(d: Date) {
   }) + " น.";
 }
 
+/** "21/12/2569 10:52:31": day/month/Buddhist year and time to the second, Thai time. */
+function submittedAt(d: Date) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("th-TH", {
+      timeZone: "Asia/Bangkok",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(d).map((p) => [p.type, p.value]),
+  );
+  return `${parts.day}/${parts.month}/${parts.year} ${parts.hour}:${parts.minute}:${parts.second}`;
+}
+
 // ===== STATUS SORT ORDER =====
 const docStatusOrder: Record<string, number> = { APPROVED: 0, REVISION: 1, PENDING: 2 };
 const eligibilityOrder: Record<string, number> = { ELIGIBLE: 0, INELIGIBLE: 1, PENDING: 2 };
@@ -54,6 +71,15 @@ async function getDocumentsData() {
     const intent = effectiveIntent(s.intentStatus, uploaded);
     const fee = effectiveFeeOption(s.feeOption, uploaded);
     const feeDoc = fee === "EXEMPT" ? "FEE_EXEMPT" : "FEE_PAYMENT";
+    // Sent = the student's latest round-two step: confirming or waiving, or attaching a document
+    // that choice needs (the fee slip or letter, the waiver letter). Once the slip is attached,
+    // that is the time. Used to break ties in the results, so it is to the second.
+    const needed = round2DocTypes(intent, fee, uploaded);
+    const sentTimes = [
+      ...(intent !== "PENDING" && s.intentAt ? [s.intentAt] : []),
+      ...s.documents.filter((d) => needed.includes(d.type)).map((d) => d.uploadedAt),
+    ];
+    const sent = sentTimes.length ? new Date(Math.max(...sentTimes.map((d) => d.getTime()))) : null;
     return {
       _sortStatus: docStatusOrder[r.status] ?? 99,
       _sortExamId: s.examId || "zzz",
@@ -69,6 +95,7 @@ async function getDocumentsData() {
         intent !== "CONFIRMED" ? "-"
         : !fee ? "ยังไม่เลือก"
         : `${fee === "EXEMPT" ? "ขอยกเว้น" : "ชำระเงิน"} (${uploaded.includes(feeDoc) ? "แนบแล้ว" : "ยังไม่แนบ"})`,
+      submittedAt: sent ? submittedAt(sent) : "-",
       status: label(r.status),
       remark: r.remark || "-",
     };
@@ -175,9 +202,9 @@ type PageConfig = {
 const pageConfigs: Record<string, PageConfig> = {
   documents: {
     title: "ตรวจสอบเอกสาร",
-    headers: ["เลขประจำตัวสอบ", "ชื่อ-สกุล", "โรงเรียน", "จังหวัด", "สิทธิ์สอบรอบสอง", "ค่าธรรมเนียม", "สถานะ", "หมายเหตุ"],
-    keys: ["examId", "name", "school", "province", "intent", "fee", "status", "remark"],
-    widths: [12, 28, 28, 14, 16, 20, 12, 18],
+    headers: ["เลขประจำตัวสอบ", "ชื่อ-สกุล", "โรงเรียน", "จังหวัด", "สิทธิ์สอบรอบสอง", "ค่าธรรมเนียม", "วันเวลาที่ส่ง", "สถานะ", "หมายเหตุ"],
+    keys: ["examId", "name", "school", "province", "intent", "fee", "submittedAt", "status", "remark"],
+    widths: [12, 28, 28, 14, 16, 20, 20, 12, 18],
     getData: getDocumentsData,
   },
   eligibility: {
