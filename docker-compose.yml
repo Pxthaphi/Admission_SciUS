@@ -32,7 +32,7 @@ services:
     restart: unless-stopped
     logging: *logging
     ports:
-      - "127.0.0.1:${APP_PORT:-3000}:3000"
+      - ${APP_PORT:-3000}:3000
     environment:
       DATABASE_URL: *db-url
       DIRECT_URL: *db-url
@@ -143,7 +143,7 @@ services:
       timeout: 5s
       retries: 3
     ports:
-      - "127.0.0.1:${SUPABASE_PORT:-8000}:8000/tcp"
+      - ${SUPABASE_PORT:-8000}:8000/tcp
     volumes:
       - ./supabase/api/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
       - ./supabase/api/envoy/cds.yaml:/etc/envoy/cds.yaml:ro

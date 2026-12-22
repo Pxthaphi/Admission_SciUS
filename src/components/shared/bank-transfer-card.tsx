@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { Landmark } from "lucide-react";
 import { CopyButton } from "@/components/shared/copy-button";
+import { withBasePath } from "@/lib/base-path";
 import { cardTheme, contrast, findBank, type Bank } from "@/lib/banks";
 
 /** The bank's icon, or its short name on white when there is no logo file. */
@@ -11,7 +12,7 @@ export function BankLogo({ bank, size = 44 }: { bank: Bank | null; size?: number
   if (bank?.logo) {
     return (
       <Image
-        src={bank.logo}
+        src={withBasePath(bank.logo)}
         alt=""
         width={size}
         height={size}

@@ -91,4 +91,6 @@ docker compose run --rm migrate bun run scripts/restore-wiped-profiles.ts
 docker compose run --rm migrate bun run scripts/restore-wiped-profiles.ts --apply
 ```
 
+เซิร์ฟเวอร์ scidi.tsu.ac.th ใช้ `sh scripts/scidi.sh` แทน `docker compose` ทุกคำสั่ง (ดู [DEPLOY.md](DEPLOY.md) วิธีที่ 3)
+
 รันหลัง deploy เวอร์ชันที่แก้บั๊กแล้วเท่านั้น รันซ้ำได้ ครั้งต่อไปจะไม่พบรายการที่ต้องกู้

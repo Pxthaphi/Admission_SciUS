@@ -9,6 +9,9 @@ services:
         aliases: [scius-admission]
 
   api-gw:
+    # Reached through the proxy; on the host only from the machine itself.
+    ports: !override
+      - "127.0.0.1:${SUPABASE_PORT:-8000}:8000/tcp"
     networks:
       default: {}
       scidi_net:
