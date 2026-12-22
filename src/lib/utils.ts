@@ -1,3 +1,4 @@
+import { withBasePath } from "@/lib/base-path";
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 
@@ -23,14 +24,15 @@ export function formatNationalId(id: string) {
  */
 export function getFileUrl(fileUrl: string) {
   // Already a proxy URL
-  if (fileUrl.startsWith("/api/files/")) return fileUrl;
+  if (fileUrl.startsWith(withBasePath("/api/files/"))) return fileUrl;
+  if (fileUrl.startsWith("/api/files/")) return withBasePath(fileUrl);
   // Legacy full Supabase URL — extract the path after bucket name
   if (fileUrl.includes("/storage/v1/object/public/admission/")) {
     const path = fileUrl.split("/storage/v1/object/public/admission/")[1];
-    return `/api/files/${path}`;
+    return withBasePath(`/api/files/${path}`);
   }
   // New relative path
-  return `/api/files/${fileUrl}`;
+  return withBasePath(`/api/files/${fileUrl}`);
 }
 
 /**

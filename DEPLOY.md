@@ -1,3 +1,52 @@
+## ติดตั้งที่ https://scidi.tsu.ac.th/scius-admission
+
+ใช้ Docker Compose v2.24.4 ขึ้นไปที่รองรับ `!reset` และตรวจสอบว่า
+`main-proxy` อยู่ใน `scidi_docker_scidi_net` แล้ว คัดลอกไฟล์โปรเจกต์รวมถึง
+`compose.scidi.yml` และ `scripts/scidi.sh` พร้อมแก้ส่วนของโดเมนนี้ใน
+`../nginx/conf.d/default.conf` ตามไฟล์ใน workspace ตรวจสอบความแตกต่างกับไฟล์บนเซิร์ฟเวอร์ก่อนแทนที่
+เก็บ .env ของเซิร์ฟเวอร์ไว้ ห้ามคัดลอก .env จากเครื่องพัฒนา
+
+```sh
+cd /var/www/scidi_docker/scius-admission
+sh scripts/scidi.sh init
+sh scripts/scidi.sh config --quiet
+sh scripts/scidi.sh up -d --build
+sh scripts/scidi.sh ps -a
+docker exec main-proxy wget -S -O /dev/null http://scius-admission:3000/scius-admission
+docker exec main-proxy nginx -t && docker exec main-proxy nginx -s reload
+curl -fsS https://scidi.tsu.ac.th/scius-admission/api/auth/session
+```
+
+ใช้ `sh scripts/scidi.sh` แทน `docker compose` ทุกครั้งบนเครื่องนี้ เช่น
+`sh scripts/scidi.sh logs --tail=100 app migrate` ตรวจว่า migrate จบด้วย exit 0 และ app healthy
+สคริปต์กำหนด APP_URL และ NEXT_PUBLIC_BASE_PATH ตอน build และ run
+คำสั่ง init จะสร้าง .env เฉพาะเมื่อยังไม่มีไฟล์สำหรับการติดตั้งใหม่
+### Supabase Studio บน HTTPS พอร์ต 8443
+
+สคริปต์กำหนด SUPABASE_PUBLIC_URL เป็น https://scidi.tsu.ac.th:8443 โดยตรง
+ตรวจว่าพอร์ตว่างและ firewall อนุญาตผู้ดูแล สร้างไฟล์ nginx/conf.d/studio-admin.allow
+บนเซิร์ฟเวอร์หลัก ใส่คำสั่ง `allow 192.0.2.10;` โดยแทน IP ตัวอย่างด้วย IP ต้นทางของผู้ดูแล
+หรือ CIDR ของ VPN ที่ Nginx เห็นจริง ถ้าไม่มีรายการอนุญาต Nginx จะตอบ 403
+เก็บไฟล์นี้บนเซิร์ฟเวอร์ไว้เมื่ออัปเดต config
+
+หลังอัปเดต stack ตามขั้นตอนด้านบน ให้รันจากโฟลเดอร์หลัก การเพิ่ม port จะสร้าง main-proxy ใหม่
+เว็บไซต์ที่ใช้ proxy ร่วมกันอาจหยุดชั่วครู่
+
+```sh
+cd /var/www/scidi_docker
+docker compose config --quiet &&
+docker exec main-proxy nginx -t &&
+docker compose up -d --no-deps reverse-proxy
+```
+
+จากเครื่องที่ได้รับอนุญาต เรียก `curl -I https://scidi.tsu.ac.th:8443/`
+ควรได้ 401 พร้อม Basic challenge ก่อนเข้าสู่ระบบด้วย DASHBOARD_USERNAME และ DASHBOARD_PASSWORD
+ใน .env ของ scius-admission พอร์ตนี้ส่งต่อไปยัง Supabase Gateway ซึ่งให้บริการ API ด้วย
+เมื่อแก้เฉพาะรายการ IP ใช้ `docker exec main-proxy nginx -t && docker exec main-proxy nginx -s reload`
+ทดสอบล็อกอินทั้งสองบทบาท เปิดเอกสาร และออกจากระบบก่อนเปิดรับสมัคร
+
+## คู่มือทั่วไปสำหรับการติดตั้งแยกโดเมน
+
 # คู่มือติดตั้งบนเซิร์ฟเวอร์
 
 เอกสารนี้สำหรับผู้ดูแลเซิร์ฟเวอร์ หรือ AI ที่ช่วยติดตั้ง ทำตามทีละขั้นได้เลย

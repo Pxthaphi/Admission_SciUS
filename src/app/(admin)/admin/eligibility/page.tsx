@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useEffect, useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/shared/data-table";
@@ -38,14 +39,14 @@ export default function EligibilityPage() {
 
   const fetchData = () => {
     setLoading(true);
-    fetch("/api/admin/eligibility").then((r) => r.json()).then(setData).finally(() => setLoading(false));
+    fetch(withBasePath("/api/admin/eligibility")).then((r) => r.json()).then(setData).finally(() => setLoading(false));
   };
 
   useEffect(() => { fetchData(); }, []);
 
   const handleStatusSave = async (status: string, remark: string) => {
     if (!statusModalRow) return;
-    const res = await fetch(`/api/admin/eligibility/${statusModalRow.id}`, {
+    const res = await fetch(withBasePath(`/api/admin/eligibility/${statusModalRow.id}`), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status, remark }),
@@ -76,7 +77,7 @@ export default function EligibilityPage() {
     if (!result.isConfirmed) return;
     let success = 0, failed = 0;
     for (const row of pendingRows) {
-      const res = await fetch(`/api/admin/eligibility/${row.id}`, {
+      const res = await fetch(withBasePath(`/api/admin/eligibility/${row.id}`), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),

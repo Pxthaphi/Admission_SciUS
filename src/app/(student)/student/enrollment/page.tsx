@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Swal from "sweetalert2";
@@ -59,7 +60,7 @@ export default function StudentEnrollmentPage() {
   const [busy, setBusy] = useState(false);
 
   const fetchData = () =>
-    fetch("/api/student/enrollment")
+    fetch(withBasePath("/api/student/enrollment"))
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((d: EnrollmentData) => {
         setData(d);
@@ -89,7 +90,7 @@ export default function StudentEnrollmentPage() {
     });
     if (!result.isConfirmed) return;
     setBusy(true);
-    const res = await fetch("/api/student/enrollment", {
+    const res = await fetch(withBasePath("/api/student/enrollment"), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ confirmationStatus: action }),
@@ -110,7 +111,7 @@ export default function StudentEnrollmentPage() {
     if (what !== "upload" || fresh?.documentReviewStatus !== "REVISION" || !fresh.revisionDocTypes.length) return;
     const have = fresh.documents.map((d) => d.type);
     if (!fresh.revisionDocTypes.every((t) => have.includes(t))) return;
-    const res = await fetch("/api/student/enrollment/revision-check", { method: "POST" });
+    const res = await fetch(withBasePath("/api/student/enrollment/revision-check"), { method: "POST" });
     if (res.ok) {
       toast.success("ส่งเอกสารแก้ไขครบแล้ว รอเจ้าหน้าที่ตรวจสอบอีกครั้ง");
       fetchData();

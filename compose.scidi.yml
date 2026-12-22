@@ -1,0 +1,21 @@
+# Use with scripts/scidi.sh. Next.js and the Supabase gateway join the existing proxy network.
+services:
+  app:
+    ports: !reset []
+    expose: ["3000"]
+    networks:
+      default: {}
+      scidi_net:
+        aliases: [scius-admission]
+
+  api-gw:
+    networks:
+      default: {}
+      scidi_net:
+        aliases: [scius-supabase]
+
+networks:
+  default: {}
+  scidi_net:
+    external: true
+    name: scidi_docker_scidi_net

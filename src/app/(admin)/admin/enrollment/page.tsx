@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useEffect, useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/shared/data-table";
@@ -68,11 +69,11 @@ export default function EnrollmentPage() {
 
   const fetchData = () => {
     setLoading(true);
-    fetch("/api/admin/enrollment").then((r) => r.json()).then(setData).finally(() => setLoading(false));
+    fetch(withBasePath("/api/admin/enrollment")).then((r) => r.json()).then(setData).finally(() => setLoading(false));
   };
 
   const fetchSettings = () => {
-    fetch("/api/admin/settings").then((r) => r.json()).then((s) => {
+    fetch(withBasePath("/api/admin/settings")).then((r) => r.json()).then((s) => {
       setEnrollStart(s.enrollment_start ? new Date(s.enrollment_start) : null);
       setEnrollPrimaryEnd(s.enrollment_primary_end ? new Date(s.enrollment_primary_end) : null);
       setEnrollReserveEnd(s.enrollment_reserve_end ? new Date(s.enrollment_reserve_end) : null);
@@ -81,14 +82,14 @@ export default function EnrollmentPage() {
   };
 
   const fetchReserveRounds = () => {
-    fetch("/api/admin/enrollment/reserve-rounds").then((r) => r.json()).then(setReserveRounds);
+    fetch(withBasePath("/api/admin/enrollment/reserve-rounds")).then((r) => r.json()).then(setReserveRounds);
   };
 
   useEffect(() => { fetchData(); fetchSettings(); fetchReserveRounds(); }, []);
 
   const handleStatusSave = async (status: string, remark: string) => {
     if (!statusRow) return;
-    const res = await fetch(`/api/admin/enrollment/${statusRow.id}`, {
+    const res = await fetch(withBasePath(`/api/admin/enrollment/${statusRow.id}`), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -113,7 +114,7 @@ export default function EnrollmentPage() {
     if (enrollStart >= enrollPrimaryEnd) { toast.error("วันเริ่มต้นต้องก่อนวันสิ้นสุดตัวจริง"); return; }
     if (enrollPrimaryEnd >= enrollReserveEnd) { toast.error("วันสิ้นสุดตัวจริงต้องก่อนวันสิ้นสุดตัวสำรอง"); return; }
     setSavingSettings(true);
-    const res = await fetch("/api/admin/settings", {
+    const res = await fetch(withBasePath("/api/admin/settings"), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -130,7 +131,7 @@ export default function EnrollmentPage() {
   const handleSaveTotalSeats = async () => {
     if (!totalSeats || parseInt(totalSeats) <= 0) { toast.error("กรุณากรอกจำนวนที่นั่งที่ถูกต้อง"); return; }
     setSavingTotalSeats(true);
-    const res = await fetch("/api/admin/settings", {
+    const res = await fetch(withBasePath("/api/admin/settings"), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ total_seats: totalSeats }),
@@ -144,7 +145,7 @@ export default function EnrollmentPage() {
     if (!newRankFrom || !newRankTo || !newDeadline) { toast.error("กรุณากรอกข้อมูลให้ครบ"); return; }
     if (parseInt(newRankFrom) > parseInt(newRankTo)) { toast.error("ลำดับเริ่มต้นต้องน้อยกว่าหรือเท่ากับลำดับสิ้นสุด"); return; }
     setCreatingRound(true);
-    const res = await fetch("/api/admin/enrollment/reserve-rounds", {
+    const res = await fetch(withBasePath("/api/admin/enrollment/reserve-rounds"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ rankFrom: parseInt(newRankFrom), rankTo: parseInt(newRankTo), deadline: newDeadline.toISOString() }),
@@ -171,7 +172,7 @@ export default function EnrollmentPage() {
       confirmButtonText: "ลบ",
     });
     if (result.isConfirmed) {
-      const res = await fetch(`/api/admin/enrollment/reserve-rounds/${id}`, { method: "DELETE" });
+      const res = await fetch(withBasePath(`/api/admin/enrollment/reserve-rounds/${id}`), { method: "DELETE" });
       if (res.ok) { toast.success("ลบสำเร็จ"); fetchReserveRounds(); }
       else toast.error("ลบไม่สำเร็จ");
     }

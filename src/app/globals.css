@@ -3,7 +3,7 @@
 /* LINE Seed Sans TH: SIL Open Font License 1.1, (c) LY Corp. https://seed.line.me */
 @font-face {
   font-family: "LINE Seed Sans TH";
-  src: url("/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_Th.woff2") format("woff2");
+  src: url("../../public/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_Th.woff2") format("woff2");
   font-weight: 100;
   font-style: normal;
   font-display: swap;
@@ -11,7 +11,7 @@
 
 @font-face {
   font-family: "LINE Seed Sans TH";
-  src: url("/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_Rg.woff2") format("woff2");
+  src: url("../../public/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_Rg.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -19,7 +19,7 @@
 
 @font-face {
   font-family: "LINE Seed Sans TH";
-  src: url("/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_Bd.woff2") format("woff2");
+  src: url("../../public/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_Bd.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -27,7 +27,7 @@
 
 @font-face {
   font-family: "LINE Seed Sans TH";
-  src: url("/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_XBd.woff2") format("woff2");
+  src: url("../../public/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_XBd.woff2") format("woff2");
   font-weight: 800;
   font-style: normal;
   font-display: swap;
@@ -35,7 +35,7 @@
 
 @font-face {
   font-family: "LINE Seed Sans TH";
-  src: url("/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_He.woff2") format("woff2");
+  src: url("../../public/fonts/LINE-Seed-Sans-TH/LINESeedSansTH_W_He.woff2") format("woff2");
   font-weight: 900;
   font-style: normal;
   font-display: swap;
@@ -43,8 +43,8 @@
 
 @font-face {
   font-family: "DB O3";
-  src: url("/fonts/DB-O3-Std/DB O3 Std v4.woff2") format("woff2"),
-       url("/fonts/DB-O3-Std/DB O3 Std v4.woff") format("woff");
+  src: url("../../public/fonts/DB-O3-Std/DB O3 Std v4.woff2") format("woff2"),
+       url("../../public/fonts/DB-O3-Std/DB O3 Std v4.woff") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -52,8 +52,8 @@
 
 @font-face {
   font-family: "DB O3";
-  src: url("/fonts/DB-O3-Std/DB O3 Std Italic v4.woff2") format("woff2"),
-       url("/fonts/DB-O3-Std/DB O3 Std Italic v4.woff") format("woff");
+  src: url("../../public/fonts/DB-O3-Std/DB O3 Std Italic v4.woff2") format("woff2"),
+       url("../../public/fonts/DB-O3-Std/DB O3 Std Italic v4.woff") format("woff");
   font-weight: 400;
   font-style: italic;
   font-display: swap;
@@ -61,8 +61,8 @@
 
 @font-face {
   font-family: "DB O3";
-  src: url("/fonts/DB-O3-Std/DB O3 Std Light v4.woff2") format("woff2"),
-       url("/fonts/DB-O3-Std/DB O3 Std Light v4.woff") format("woff");
+  src: url("../../public/fonts/DB-O3-Std/DB O3 Std Light v4.woff2") format("woff2"),
+       url("../../public/fonts/DB-O3-Std/DB O3 Std Light v4.woff") format("woff");
   font-weight: 300;
   font-style: normal;
   font-display: swap;
@@ -70,8 +70,8 @@
 
 @font-face {
   font-family: "DB O3";
-  src: url("/fonts/DB-O3-Std/DB O3 Std Med v4.woff2") format("woff2"),
-       url("/fonts/DB-O3-Std/DB O3 Std Med v4.woff") format("woff");
+  src: url("../../public/fonts/DB-O3-Std/DB O3 Std Med v4.woff2") format("woff2"),
+       url("../../public/fonts/DB-O3-Std/DB O3 Std Med v4.woff") format("woff");
   font-weight: 500;
   font-style: normal;
   font-display: swap;
@@ -79,8 +79,8 @@
 
 @font-face {
   font-family: "DB O3";
-  src: url("/fonts/DB-O3-Std/DB O3 Std Bold v4.woff2") format("woff2"),
-       url("/fonts/DB-O3-Std/DB O3 Std Bold v4.woff") format("woff");
+  src: url("../../public/fonts/DB-O3-Std/DB O3 Std Bold v4.woff2") format("woff2"),
+       url("../../public/fonts/DB-O3-Std/DB O3 Std Bold v4.woff") format("woff");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -88,8 +88,8 @@
 
 @font-face {
   font-family: "DB O3";
-  src: url("/fonts/DB-O3-Std/DB O3 Std Bold It v4.woff2") format("woff2"),
-       url("/fonts/DB-O3-Std/DB O3 Std Bold It v4.woff") format("woff");
+  src: url("../../public/fonts/DB-O3-Std/DB O3 Std Bold It v4.woff2") format("woff2"),
+       url("../../public/fonts/DB-O3-Std/DB O3 Std Bold It v4.woff") format("woff");
   font-weight: 700;
   font-style: italic;
   font-display: swap;
@@ -97,8 +97,8 @@
 
 @font-face {
   font-family: "DB O3";
-  src: url("/fonts/DB-O3-Std/DB O3 Std Heavy v4.woff2") format("woff2"),
-       url("/fonts/DB-O3-Std/DB O3 Std Heavy v4.woff") format("woff");
+  src: url("../../public/fonts/DB-O3-Std/DB O3 Std Heavy v4.woff2") format("woff2"),
+       url("../../public/fonts/DB-O3-Std/DB O3 Std Heavy v4.woff") format("woff");
   font-weight: 900;
   font-style: normal;
   font-display: swap;

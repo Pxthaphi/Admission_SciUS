@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { ChevronLeft, ChevronRight, Clock, User, ShieldAlert, Inbox } from "lucide-react";
@@ -89,7 +90,7 @@ export default function AuditLogsPage() {
     setLoading(true);
     const params = new URLSearchParams({ page: String(page), limit: String(limit) });
     if (filterTable) params.set("table", filterTable);
-    fetch(`/api/admin/audit-logs?${params}`)
+    fetch(withBasePath(`/api/admin/audit-logs?${params}`))
       .then((r) => r.json())
       .then((res) => {
         setLogs(res.data || []);

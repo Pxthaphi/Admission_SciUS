@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useState } from "react";
 import { Sheet } from "@/components/student/sheet";
 import { Download, Loader2, Share2, X } from "lucide-react";
@@ -55,7 +56,7 @@ function fit(ctx: CanvasRenderingContext2D, text: string, weight: number, size: 
  */
 async function drawCard(d: CardData): Promise<Blob> {
   await Promise.all([400, 700, 800].map((w) => document.fonts.load(`${w} 40px "LINE Seed Sans TH"`, "กขค")));
-  const [qr, logo] = await Promise.all([loadImage(d.qrPng), loadImage("/SCiUS_Logo.webp")]);
+  const [qr, logo] = await Promise.all([loadImage(d.qrPng), loadImage(withBasePath("/SCiUS_Logo.webp"))]);
 
   const canvas = document.createElement("canvas");
   canvas.width = W;

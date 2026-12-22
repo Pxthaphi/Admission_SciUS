@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useState } from "react";
 import Swal from "sweetalert2";
 import { toast } from "sonner";
@@ -104,7 +105,7 @@ export function FileSlot({
       const form = new FormData();
       form.append("file", file);
       form.append("type", type);
-      const res = await fetch("/api/student/documents/upload", { method: "POST", body: form });
+      const res = await fetch(withBasePath("/api/student/documents/upload"), { method: "POST", body: form });
       if (!res.ok) toast.error((await res.json()).error || "อัปโหลดไม่สำเร็จ");
       else {
         toast.success("อัปโหลดแล้ว");
@@ -119,7 +120,7 @@ export function FileSlot({
   const remove = async () => {
     const r = await Swal.fire({ icon: "warning", title: "ลบไฟล์นี้?", showCancelButton: true, confirmButtonText: "ลบไฟล์", cancelButtonText: "ยกเลิก", reverseButtons: true, confirmButtonColor: "#d8441a" });
     if (!r.isConfirmed) return;
-    const res = await fetch("/api/student/documents/delete", {
+    const res = await fetch(withBasePath("/api/student/documents/delete"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ type }),

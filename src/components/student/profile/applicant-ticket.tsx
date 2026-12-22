@@ -1,3 +1,4 @@
+import { withBasePath } from "@/lib/base-path";
 import Image from "next/image";
 import { formatNationalId } from "@/lib/utils";
 
@@ -20,7 +21,7 @@ export function ApplicantTicket({
       <div className="px-6 pt-6">
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white">
-            <Image src="/SCiUS_Logo.webp" alt="" width={36} height={36} className="h-8 w-8 object-contain" />
+            <Image src={withBasePath("/SCiUS_Logo.webp")} alt="" width={36} height={36} className="h-8 w-8 object-contain" />
           </span>
           <p className="text-sm leading-tight text-white/70">
             <span className="block font-bold text-white">โครงการ วมว. - ม.ทักษิณ</span>

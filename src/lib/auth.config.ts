@@ -1,3 +1,4 @@
+import { withBasePath } from "@/lib/base-path";
 import type { NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 
@@ -6,9 +7,10 @@ import Credentials from "next-auth/providers/credentials";
  * Used by middleware. Full server-side config is in auth.ts.
  */
 export const authConfig: NextAuthConfig = {
+  basePath: withBasePath("/api/auth"),
   session: { strategy: "jwt" },
   pages: {
-    signIn: "/login",
+    signIn: withBasePath("/login"),
   },
   providers: [
     // Credentials provider needs to be declared here so NextAuth

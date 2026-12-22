@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -10,12 +11,12 @@ import { HeroVideoBackground, type HeroVideo } from "@/components/shared/hero-vi
 
 // Seamless 3.25s loop. AV1 first (smallest), H.264 as fallback; 720p on phones.
 const heroVideo: HeroVideo = {
-  poster: "/videos/sunlight-poster.webp",
+  poster: withBasePath("/videos/sunlight-poster.webp"),
   desktop: [
-    { src: "/videos/sunlight-loop-1080.av1.mp4", type: 'video/mp4; codecs="av01.0.08M.08"' },
-    { src: "/videos/sunlight-loop-1080.mp4", type: 'video/mp4; codecs="avc1.640028"' },
+    { src: withBasePath("/videos/sunlight-loop-1080.av1.mp4"), type: 'video/mp4; codecs="av01.0.08M.08"' },
+    { src: withBasePath("/videos/sunlight-loop-1080.mp4"), type: 'video/mp4; codecs="avc1.640028"' },
   ],
-  mobile: [{ src: "/videos/sunlight-loop-720.mp4", type: 'video/mp4; codecs="avc1.64001f"' }],
+  mobile: [{ src: withBasePath("/videos/sunlight-loop-720.mp4"), type: 'video/mp4; codecs="avc1.64001f"' }],
 };
 
 const steps = [
@@ -94,7 +95,7 @@ export default function LandingPage() {
             aria-label="หน้าแรก โครงการ วมว. ม.ทักษิณ"
             className="glass flex h-14 w-14 shrink-0 items-center justify-center rounded-full"
           >
-            <Image src="/SCiUS_Logo.webp" alt="" width={34} height={34} className="object-contain" priority />
+            <Image src={withBasePath("/SCiUS_Logo.webp")} alt="" width={34} height={34} className="object-contain" priority />
           </Link>
           <div className="glass flex h-14 items-center gap-0.5 rounded-full px-2 sm:gap-1 sm:px-3">
             <Link href="/" aria-current="page" className="nav-link">

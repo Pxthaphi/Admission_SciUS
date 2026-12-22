@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useEffect, useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/shared/data-table";
@@ -73,13 +74,13 @@ export default function DocumentsPage() {
 
   const fetchData = () => {
     setLoading(true);
-    fetch("/api/admin/documents").then((r) => r.json()).then(setData).finally(() => setLoading(false));
+    fetch(withBasePath("/api/admin/documents")).then((r) => r.json()).then(setData).finally(() => setLoading(false));
   };
 
   useEffect(() => { fetchData(); }, []);
 
   const handleReviewSave = async (row: ReviewRow, result: ReviewResult) => {
-    const res = await fetch(`/api/admin/documents/${row.id}`, {
+    const res = await fetch(withBasePath(`/api/admin/documents/${row.id}`), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(result),
@@ -107,7 +108,7 @@ export default function DocumentsPage() {
     if (!result.isConfirmed) return;
     let success = 0;
     for (const row of pendingRows) {
-      const res = await fetch(`/api/admin/documents/${row.id}`, {
+      const res = await fetch(withBasePath(`/api/admin/documents/${row.id}`), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "APPROVED" }),

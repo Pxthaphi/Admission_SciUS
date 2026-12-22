@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -63,7 +64,7 @@ function Avatar({ name, className }: { name?: string; className: string }) {
 function Brand() {
   return (
     <Link href="/admin/dashboard" className="flex items-center gap-3 rounded-full">
-      <Image src="/SCiUS_Logo.webp" alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
+      <Image src={withBasePath("/SCiUS_Logo.webp")} alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
       <span className="min-w-0">
         <span className="block truncate text-sm font-bold text-stone-900">โครงการ วมว. - ม.ทักษิณ</span>
         <span className="block truncate text-xs text-stone-500">ระบบจัดการรับสมัคร</span>
@@ -100,7 +101,7 @@ function SidebarBody() {
         </span>
         <button
           type="button"
-          onClick={() => signOut({ callbackUrl: "/login?staff" })}
+          onClick={() => signOut({ callbackUrl: withBasePath("/login?staff") })}
           aria-label="ออกจากระบบ"
           title="ออกจากระบบ"
           className="icon-btn icon-btn-danger hover:bg-white"
@@ -146,7 +147,7 @@ function MobileNav() {
         <div className="flex items-center justify-between gap-3">
           <Link href="/admin/dashboard" className={cn("flex h-12 min-w-0 items-center gap-2.5 rounded-full pl-1.5 pr-5", floating, ring)}>
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-stone-200">
-              <Image src="/SCiUS_Logo.webp" alt="" width={28} height={28} className="h-7 w-7 object-contain" />
+              <Image src={withBasePath("/SCiUS_Logo.webp")} alt="" width={28} height={28} className="h-7 w-7 object-contain" />
             </span>
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-sm font-bold text-stone-900">โครงการ วมว. - ม.ทักษิณ</span>
@@ -257,7 +258,7 @@ function MobileNav() {
 
             <button
               type="button"
-              onClick={() => signOut({ callbackUrl: "/login?staff" })}
+              onClick={() => signOut({ callbackUrl: withBasePath("/login?staff") })}
               className={cn("mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-ci-orange-50 text-sm font-bold text-ci-orange-700 transition-colors hover:bg-ci-orange-100", ring)}
             >
               <LogOut aria-hidden className="h-5 w-5" />

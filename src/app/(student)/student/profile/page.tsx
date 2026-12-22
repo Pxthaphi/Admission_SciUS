@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -75,7 +76,7 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
 
   const load = () =>
-    fetch("/api/student/profile")
+    fetch(withBasePath("/api/student/profile"))
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((p: Profile) => {
         setProfile(p);
@@ -132,7 +133,7 @@ export default function ProfilePage() {
       return;
     }
     setSaving(true);
-    const res = await fetch("/api/student/profile", {
+    const res = await fetch(withBasePath("/api/student/profile"), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(Object.fromEntries(fields.map((f) => [f.key, draft[f.key] || null]))),
