@@ -37,6 +37,37 @@ docker compose up -d --build
 
 วิธีติดตั้งผ่าน Dokploy, การผูกโดเมน, การสำรองข้อมูล และการแก้ปัญหา อยู่ใน [DEPLOY.md](DEPLOY.md)
 
+## เซิร์ฟเวอร์ scidi.tsu.ac.th (เว็บอยู่ใต้ `/scius-admission`)
+
+โค้ดชุดนี้รวมการแก้ base path ของเซิร์ฟเวอร์นี้ไว้แล้ว **ไม่ต้องแก้โค้ดเพิ่ม**
+ใช้ `sh scripts/scidi.sh` แทน `docker compose` ทุกคำสั่ง สคริปต์ตั้งที่อยู่เว็บและ base path ให้เอง
+
+### อัปเดตเป็นเวอร์ชันใหม่
+
+1. สำรองข้อมูลก่อน ตามหัวข้อ "สำรองและกู้คืนข้อมูล" ใน [DEPLOY.md](DEPLOY.md) (เปลี่ยน `docker compose` เป็น `sh scripts/scidi.sh`)
+2. นำโค้ดใหม่ไปไว้ที่ `/var/www/scidi_docker/scius-admission` โดย
+   - **เก็บ `.env` เดิมไว้** ห้ามสร้างใหม่หรือใช้ของเครื่องอื่น
+   - **ใช้ชื่อโฟลเดอร์เดิม** Docker ตั้งชื่อที่เก็บข้อมูลตามชื่อโฟลเดอร์ ถ้าเปลี่ยนชื่อ ระบบจะเริ่มด้วยฐานข้อมูลว่าง
+   - ถ้าคัดลอกไฟล์ทับ ให้ลบโฟลเดอร์ `src` และ `public` เดิมก่อน ไฟล์ที่เวอร์ชันใหม่ลบออกแล้วจะได้ไม่ค้างบนเว็บ (ไฟล์ที่นักเรียนอัปโหลดไม่ได้อยู่ในสองโฟลเดอร์นี้)
+3. build และเริ่มระบบ
+
+   ```bash
+   cd /var/www/scidi_docker/scius-admission
+   sh scripts/scidi.sh config --quiet      # ไม่มีข้อความ = ไฟล์ตั้งค่าถูกต้อง
+   sh scripts/scidi.sh up -d --build
+   sh scripts/scidi.sh ps -a               # app เป็น healthy, migrate เป็น exited (0)
+   ```
+
+4. เปิด https://scidi.tsu.ac.th/scius-admission แล้วลองเข้าระบบทั้งนักเรียนและเจ้าหน้าที่ เปิดเอกสาร และออกจากระบบ
+
+### ต่างจากชุดที่แก้ไว้บนเซิร์ฟเวอร์
+
+- การจำกัดพอร์ต 8000 ให้เปิดเฉพาะในเครื่อง (`127.0.0.1`) ย้ายจาก `docker-compose.yml` ไปอยู่ใน `compose.scidi.yml` เพื่อให้เซิร์ฟเวอร์อื่นใช้ไฟล์หลักร่วมกันได้ ผลบนเครื่องนี้เหมือนเดิม
+- เพิ่มการชำระแบบโอนเข้าบัญชีธนาคาร และแก้บั๊กข้อมูลส่วนตัวหายเมื่อบันทึกทีละส่วน (มี[สคริปต์กู้ข้อมูล](#สคริปต์ดูแลระบบ))
+- โครงสร้างฐานข้อมูลไม่เปลี่ยน ไม่มี migration ใหม่ และไม่ต้องแก้ Nginx
+
+การตั้งค่า Nginx และ Supabase Studio (พอร์ต 8443) อยู่ใน [DEPLOY.md](DEPLOY.md) วิธีที่ 3
+
 ## พัฒนาบนเครื่องตัวเอง
 
 ```bash
@@ -49,6 +80,9 @@ bun run dev
 
 เมื่อแก้ `prisma/schema.prisma` ให้สร้าง migration ใหม่ด้วย `bunx prisma migrate dev --name <ชื่อ>` แล้ว commit โฟลเดอร์ `prisma/migrations`
 ตอน deploy ระบบจะรัน migration ให้เอง
+
+เว็บอาจอยู่ใต้ path ย่อย (`NEXT_PUBLIC_BASE_PATH`) เวลาเขียนโค้ดใหม่ ให้ครอบที่อยู่ที่ขึ้นต้นด้วย `/` ด้วย `withBasePath()` จาก `src/lib/base-path.ts`
+ทั้งใน `fetch`, `src` ของรูปและวิดีโอ, `<a href>` และ `callbackUrl` ยกเว้น `Link`, `router.push` และ `redirect()` ของ Next.js ซึ่งเติมให้เองอยู่แล้ว
 
 ## การชำระค่าธรรมเนียมสอบรอบสอง
 
@@ -90,5 +124,7 @@ docker compose run --rm migrate bun run scripts/restore-wiped-profiles.ts
 # กู้จริง
 docker compose run --rm migrate bun run scripts/restore-wiped-profiles.ts --apply
 ```
+
+เซิร์ฟเวอร์ scidi.tsu.ac.th ใช้ `sh scripts/scidi.sh` แทน `docker compose` ในคำสั่งข้างบน
 
 รันหลัง deploy เวอร์ชันที่แก้บั๊กแล้วเท่านั้น รันซ้ำได้ ครั้งต่อไปจะไม่พบรายการที่ต้องกู้

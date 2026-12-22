@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import { toast } from "sonner";
@@ -42,7 +43,7 @@ export function Round2Section() {
   const [failed, setFailed] = useState(false);
 
   const load = () =>
-    fetch("/api/student/round2")
+    fetch(withBasePath("/api/student/round2"))
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((d: Round2) => {
         setData(d);
@@ -79,7 +80,7 @@ export function Round2Section() {
 
   const save = async (body: { intent?: string; feeOption?: string }) => {
     setBusy(true);
-    const res = await fetch("/api/student/round2", {
+    const res = await fetch(withBasePath("/api/student/round2"), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -134,7 +135,7 @@ export function Round2Section() {
   // While staff have asked for changes, ask the server to move the review back to "pending"
   // once everything it needs has been sent again (the server decides).
   const recheck = async () => {
-    const res = await fetch("/api/student/documents/revision-check", { method: "POST" });
+    const res = await fetch(withBasePath("/api/student/documents/revision-check"), { method: "POST" });
     if (res.ok) {
       toast.success("ส่งเอกสารแก้ไขครบแล้ว รอเจ้าหน้าที่ตรวจสอบอีกครั้ง");
       await load();

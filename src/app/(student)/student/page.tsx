@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useEffect, useState } from "react";
 import { DashboardReady } from "@/components/shared/dashboard-ready";
 import { Round2Section } from "@/components/student/round2-section";
@@ -26,8 +27,8 @@ export default function StudentHome() {
 
   const load = () =>
     Promise.all([
-      fetch("/api/student/profile").then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
-      fetch("/api/student/status").then((r) => (r.ok ? r.json() : null)),
+      fetch(withBasePath("/api/student/profile")).then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
+      fetch(withBasePath("/api/student/status")).then((r) => (r.ok ? r.json() : null)),
     ])
       .then(([p, s]) => {
         setProfile(p);

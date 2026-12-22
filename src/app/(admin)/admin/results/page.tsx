@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useEffect, useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/shared/data-table";
@@ -118,14 +119,14 @@ export default function ResultsPage() {
 
   const fetchData = () => {
     setLoading(true);
-    fetch("/api/admin/results").then((r) => r.json()).then(setData).finally(() => setLoading(false));
+    fetch(withBasePath("/api/admin/results")).then((r) => r.json()).then(setData).finally(() => setLoading(false));
   };
 
   useEffect(() => { fetchData(); }, []);
 
   const handleSave = async (result: string, rank: number | null, remark: string) => {
     if (!statusModalRow) return;
-    const res = await fetch(`/api/admin/results/${statusModalRow.id}`, {
+    const res = await fetch(withBasePath(`/api/admin/results/${statusModalRow.id}`), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ result, rank, remark }),

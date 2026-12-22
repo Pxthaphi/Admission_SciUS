@@ -16,7 +16,7 @@ x-logging: &logging
     max-size: "10m"
     max-file: "3"
 
-x-db-url: &db-url postgresql://postgres:${POSTGRES_PASSWORD:?run scripts/generate-env.sh first}@db:5432/postgres
+x-db-url: &db-url postgresql://postgres:${POSTGRES_PASSWORD:?run scripts/generate-env.sh first}@scius-postgres:5432/postgres
 
 services:
   # ---------------------------------------------------------------- app
@@ -26,6 +26,7 @@ services:
       context: .
       target: runner
       args:
+        NEXT_PUBLIC_BASE_PATH: ${NEXT_PUBLIC_BASE_PATH:-}
         NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_PUBLIC_URL}
         NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
     restart: unless-stopped
@@ -41,10 +42,11 @@ services:
       NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_PUBLIC_URL}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
       AUTH_SECRET: ${AUTH_SECRET:?run scripts/generate-env.sh first}
-      AUTH_URL: ${APP_URL}
+      NEXT_PUBLIC_BASE_PATH: ${NEXT_PUBLIC_BASE_PATH:-}
+      AUTH_URL: ${APP_URL}/api/auth
       AUTH_TRUST_HOST: "true"
     healthcheck:
-      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3000${NEXT_PUBLIC_BASE_PATH:-}/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -81,6 +83,9 @@ services:
   # ---------------------------------------------------------------- supabase
 
   db:
+    networks:
+      default:
+        aliases: [scius-postgres]
     image: supabase/postgres:17.6.1.136
     restart: unless-stopped
     logging: *logging

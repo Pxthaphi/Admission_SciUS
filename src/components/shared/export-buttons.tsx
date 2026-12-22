@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useState } from "react";
 import { FileSpreadsheet, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -14,7 +15,7 @@ export function ExportButtons({ page }: Props) {
   const handleExport = async (format: "excel" | "pdf") => {
     setExporting(format);
     try {
-      const res = await fetch(`/api/admin/export?page=${page}&format=${format}`);
+      const res = await fetch(withBasePath(`/api/admin/export?page=${page}&format=${format}`));
       if (!res.ok) throw new Error("Export failed");
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);

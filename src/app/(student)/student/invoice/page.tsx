@@ -1,3 +1,4 @@
+import { withBasePath } from "@/lib/base-path";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -163,7 +164,7 @@ export default async function InvoicePage() {
         </Text>
       ))}
       <Image
-        src="/SCiUS_Logo.webp"
+        src={withBasePath("/SCiUS_Logo.webp")}
         alt=""
         width={80}
         height={80}
@@ -188,8 +189,8 @@ export default async function InvoicePage() {
   return (
     <div>
       <style>{`
-        @font-face { font-family: "THSarabunPSK"; src: url("/fonts/THSarabunPSK/THSarabunPSK.ttf") format("truetype"); font-weight: 400; font-display: block; }
-        @font-face { font-family: "THSarabunPSK"; src: url("/fonts/THSarabunPSK/THSarabunPSK-Bold.ttf") format("truetype"); font-weight: 700; font-display: block; }
+        @font-face { font-family: "THSarabunPSK"; src: url("${withBasePath("/fonts/THSarabunPSK/THSarabunPSK.ttf")}") format("truetype"); font-weight: 400; font-display: block; }
+        @font-face { font-family: "THSarabunPSK"; src: url("${withBasePath("/fonts/THSarabunPSK/THSarabunPSK-Bold.ttf")}") format("truetype"); font-weight: 700; font-display: block; }
         @page { size: A4; margin: 0; }
         @media print { .paper-fit { zoom: 1 !important; } .paper-fit * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
       `}</style>

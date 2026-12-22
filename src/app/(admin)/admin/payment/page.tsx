@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useEffect, useState } from "react";
 import DatePicker, { registerLocale } from "react-datepicker";
 import { th } from "date-fns/locale";
@@ -99,7 +100,7 @@ export default function PaymentSettingsPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    fetch("/api/admin/settings")
+    fetch(withBasePath("/api/admin/settings"))
       .then((r) => r.json())
       .then((map: Record<string, string>) => {
         const p = readPaymentSettings(map);
@@ -153,7 +154,7 @@ export default function PaymentSettingsPage() {
     if (form.start && form.end && form.start >= form.end) return void toast.error("วันเริ่มต้องก่อนวันสิ้นสุด");
     setSaving(true);
     const body = toBody(form);
-    const res = await fetch("/api/admin/settings", {
+    const res = await fetch(withBasePath("/api/admin/settings"), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

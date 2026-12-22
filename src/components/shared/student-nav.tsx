@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -69,7 +70,7 @@ export function StudentNav({
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <Link href="/student" className={cn("flex h-12 min-w-0 items-center gap-2.5 rounded-full pl-1.5 pr-5", floating, ring)}>
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-stone-200">
-              <Image src="/SCiUS_Logo.webp" alt="" width={28} height={28} className="h-7 w-7 object-contain" />
+              <Image src={withBasePath("/SCiUS_Logo.webp")} alt="" width={28} height={28} className="h-7 w-7 object-contain" />
             </span>
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-sm font-bold text-stone-900">โครงการ วมว. - ม.ทักษิณ</span>
@@ -194,7 +195,7 @@ export function StudentNav({
               <MenuTile href="/" icon={Globe} onClick={close}>เว็บไซต์โครงการ</MenuTile>
               <button
                 type="button"
-                onClick={() => signOut({ callbackUrl: "/login" })}
+                onClick={() => signOut({ callbackUrl: withBasePath("/login") })}
                 className={cn("flex h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-ci-orange-50 px-2 text-center text-sm font-bold text-ci-orange-700 transition-colors hover:bg-ci-orange-100", ring)}
               >
                 <LogOut aria-hidden className="h-5 w-5" />

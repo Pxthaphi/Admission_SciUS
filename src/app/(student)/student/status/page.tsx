@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import confetti from "canvas-confetti";
@@ -39,7 +40,7 @@ export default function StatusPage() {
   }, []);
 
   const load = useCallback(() => {
-    fetch("/api/student/status")
+    fetch(withBasePath("/api/student/status"))
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((d: StatusData) => {
         setData(d);

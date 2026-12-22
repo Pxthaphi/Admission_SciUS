@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { ColumnDef } from "@tanstack/react-table";
@@ -70,7 +71,7 @@ export default function UsersPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/users?type=${tab}`);
+      const res = await fetch(withBasePath(`/api/admin/users?type=${tab}`));
       const data = await res.json();
       if (tab === "student") setStudents(data);
       else setAdmins(data);
@@ -110,7 +111,7 @@ export default function UsersPage() {
       const url = isEdit ? `/api/admin/users/${editingItem!.id}` : "/api/admin/users";
       const method = isEdit ? "PUT" : "POST";
       const body = { ...form, type: tab };
-      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const res = await fetch(withBasePath(url), { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (res.ok) {
         toast.success(isEdit ? "แก้ไขสำเร็จ" : "เพิ่มสำเร็จ");
         setModalOpen(false);
@@ -134,7 +135,7 @@ export default function UsersPage() {
       confirmButtonText: "ลบ",
     });
     if (result.isConfirmed) {
-      const res = await fetch(`/api/admin/users/${id}?type=${tab}`, { method: "DELETE" });
+      const res = await fetch(withBasePath(`/api/admin/users/${id}?type=${tab}`), { method: "DELETE" });
       if (res.ok) { toast.success("ลบข้อมูลสำเร็จ"); fetchData(); }
       else toast.error("ลบไม่สำเร็จ");
     }
@@ -232,7 +233,7 @@ export default function UsersPage() {
       {importOpen && (
         <ImportModal
           title="นำเข้านักเรียนจากไฟล์"
-          endpoint="/api/admin/users/import"
+          endpoint={withBasePath("/api/admin/users/import")}
           hint={<>หนึ่งแถวต่อนักเรียนหนึ่งคน ต้องมี <b>เลขบัตรประชาชน ชื่อ นามสกุล</b> ถ้าเลขบัตรมีในระบบแล้วจะอัปเดตข้อมูลแทน</>}
           onClose={() => setImportOpen(false)}
           onImported={fetchData}

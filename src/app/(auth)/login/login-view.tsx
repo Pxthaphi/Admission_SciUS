@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -65,7 +66,7 @@ export function LoginView({ staff }: { staff: boolean }) {
         return;
       }
 
-      const session = await (await fetch("/api/auth/session")).json();
+      const session = await (await fetch(withBasePath("/api/auth/session"))).json();
       const userName = session?.user?.name || "ผู้ใช้งาน";
       const redirectUrl = session?.user?.role === "student" ? "/student" : "/admin/dashboard";
       triggerWelcome(userName);
@@ -101,7 +102,7 @@ export function LoginView({ staff }: { staff: boolean }) {
         <header>
           <Link href="/" aria-label="กลับหน้าแรก" className="inline-flex items-center gap-3 rounded-full">
             <span className="glass flex h-11 w-11 items-center justify-center rounded-full lg:bg-transparent lg:bg-none lg:shadow-none lg:backdrop-blur-none">
-              <Image src="/SCiUS_Logo.webp" alt="" width={40} height={40} className="h-8 w-8 object-contain lg:h-10 lg:w-10" priority />
+              <Image src={withBasePath("/SCiUS_Logo.webp")} alt="" width={40} height={40} className="h-8 w-8 object-contain lg:h-10 lg:w-10" priority />
             </span>
             <span className="leading-tight text-white lg:text-stone-900">
               <span className="block font-bold">โครงการ วมว. - ม.ทักษิณ</span>

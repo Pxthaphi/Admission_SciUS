@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useEffect, useMemo, useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/shared/data-table";
@@ -43,7 +44,7 @@ export default function ExamRoomsPage() {
 
   const fetchData = () => {
     setLoading(true);
-    fetch("/api/admin/exam-rooms").then((r) => r.json()).then(setData).finally(() => setLoading(false));
+    fetch(withBasePath("/api/admin/exam-rooms")).then((r) => r.json()).then(setData).finally(() => setLoading(false));
   };
 
   useEffect(() => { fetchData(); }, []);
@@ -52,7 +53,7 @@ export default function ExamRoomsPage() {
     const change = changes[id];
     if (!change) return;
     const row = data.find((r) => r.id === id);
-    const res = await fetch(`/api/admin/exam-rooms/${row!.studentId}`, {
+    const res = await fetch(withBasePath(`/api/admin/exam-rooms/${row!.studentId}`), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -79,7 +80,7 @@ export default function ExamRoomsPage() {
       confirmButtonText: "ลบ",
     });
     if (!result.isConfirmed) return;
-    const res = await fetch(`/api/admin/exam-rooms/${row.studentId}`, { method: "DELETE" });
+    const res = await fetch(withBasePath(`/api/admin/exam-rooms/${row.studentId}`), { method: "DELETE" });
     if (res.ok) { toast.success("ลบสำเร็จ"); fetchData(); }
     else toast.error("ลบไม่สำเร็จ");
   };
@@ -113,7 +114,7 @@ export default function ExamRoomsPage() {
     for (let i = 0; i < unassigned.length; i++) {
       const roomNum = formValues.startRoom + Math.floor(i / formValues.perRoom);
       const seatNum = (i % formValues.perRoom) + 1;
-      const res = await fetch(`/api/admin/exam-rooms/${unassigned[i].studentId}`, {
+      const res = await fetch(withBasePath(`/api/admin/exam-rooms/${unassigned[i].studentId}`), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ roomNumber: String(roomNum), seatNumber: String(seatNum) }),
@@ -234,7 +235,7 @@ export default function ExamRoomsPage() {
       {importOpen && (
         <ImportModal
           title="นำเข้าห้องสอบจากไฟล์"
-          endpoint="/api/admin/exam-rooms/import"
+          endpoint={withBasePath("/api/admin/exam-rooms/import")}
           createLabel="จัดห้องใหม่"
           hint={<>template มีรายชื่อผู้มีสิทธิ์สอบให้แล้ว กรอก <b>ห้องสอบ</b> และ <b>เลขที่นั่งสอบ</b> แล้วอัปโหลดกลับ</>}
           onClose={() => setImportOpen(false)}
