@@ -1,12 +1,12 @@
 "use client";
 
 import { withBasePath } from "@/lib/base-path";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { CheckCircle, Check, Eye, ScanSearch, X } from "lucide-react";
-import { PageHeader, PageLoader, Remark } from "@/components/admin/ui";
+import { PageHeader, PageLoader, Remark, StatusFilter } from "@/components/admin/ui";
 import { DocumentReviewModal, type ReviewResult, type ReviewRow } from "@/components/admin/document-review-modal";
 import Swal from "sweetalert2";
 import { toast } from "sonner";
@@ -27,6 +27,14 @@ const allDocTypes = ["FEE_PAYMENT"] as const;
 
 /** Waiting for staff: choice made, files uploaded, not reviewed yet. */
 const isTodo = (r: DocRow) => r.status === "PENDING" && r.complete;
+
+/** Table filter, matching what the status column shows. */
+const statusFilters: { value: string; label: string; match: (r: DocRow) => boolean }[] = [
+  { value: "todo", label: "รอตรวจสอบ", match: isTodo },
+  { value: "incomplete", label: "รอนักเรียนอัปโหลด", match: (r) => r.status === "PENDING" && !r.complete },
+  { value: "revision", label: "แก้ไข", match: (r) => r.status === "REVISION" },
+  { value: "approved", label: "ผ่าน", match: (r) => r.status === "APPROVED" },
+];
 
 /** Confirm / give up, then pay / exemption, as a short label for the table. */
 function ChoiceCell({ row }: { row: DocRow }) {
@@ -70,7 +78,22 @@ export default function DocumentsPage() {
   const isViewer = useIsViewer();
   const [data, setData] = useState<DocRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [reviewIndex, setReviewIndex] = useState<number | null>(null);
+  const [statusFilter, setStatusFilter] = useState("");
+  // The applicants in the open review, fixed when it opens: a saved result can move someone out
+  // of the current filter, and the list must not shift under the reviewer.
+  const [review, setReview] = useState<{ ids: number[]; start: number } | null>(null);
+
+  const visible = useMemo(() => {
+    const filter = statusFilters.find((f) => f.value === statusFilter);
+    return filter ? data.filter(filter.match) : data;
+  }, [data, statusFilter]);
+
+  const reviewRows = useMemo(() => {
+    const byId = new Map(data.map((r) => [r.id, r]));
+    return review?.ids.flatMap((id) => byId.get(id) ?? []) ?? [];
+  }, [data, review]);
+
+  const openReview = (rows: DocRow[], start: number) => setReview({ ids: rows.map((r) => r.id), start });
 
   const fetchData = () => {
     setLoading(true);
@@ -142,11 +165,11 @@ export default function DocumentsPage() {
     {
       id: "actions", header: "",
       cell: ({ row }) => {
-        const index = data.findIndex((r) => r.id === row.original.id);
+        const index = visible.findIndex((r) => r.id === row.original.id);
         const todo = isTodo(row.original);
         return (
           <div className="flex justify-end">
-            <button type="button" onClick={() => setReviewIndex(index)} className={`btn btn-sm ${todo && !isViewer ? "btn-dark" : ""}`}>
+            <button type="button" onClick={() => openReview(visible, index)} className={`btn btn-sm ${todo && !isViewer ? "btn-dark" : ""}`}>
               {isViewer ? <Eye /> : <ScanSearch />}
               {isViewer ? "ดูเอกสาร" : todo ? "ตรวจ" : "จัดการ"}
             </button>
@@ -175,7 +198,7 @@ export default function DocumentsPage() {
                   <CheckCircle />
                   อนุมัติทั้งหมดที่รอ
                 </button>
-                <button type="button" onClick={() => setReviewIndex(firstTodo)} disabled={firstTodo < 0} className="btn btn-dark btn-sm">
+                <button type="button" onClick={() => openReview(data, firstTodo)} disabled={firstTodo < 0} className="btn btn-dark btn-sm">
                   <ScanSearch />
                   เริ่มตรวจ
                   {waiting > 0 && <span className="rounded-full bg-white/20 px-2 text-xs tabular-nums">{waiting}</span>}
@@ -185,17 +208,30 @@ export default function DocumentsPage() {
           </>
         }
       />
-      <DataTable columns={columns} data={data} searchPlaceholder="ค้นหาเลขประจำตัวสอบ, ชื่อ, โรงเรียน..." />
+      <DataTable
+        columns={columns}
+        data={visible}
+        searchPlaceholder="ค้นหาเลขประจำตัวสอบ, ชื่อ, โรงเรียน..."
+        filterValue={statusFilter}
+        toolbar={
+          <StatusFilter
+            value={statusFilter}
+            onChange={setStatusFilter}
+            total={data.length}
+            options={statusFilters.map((f) => ({ ...f, count: data.filter(f.match).length }))}
+          />
+        }
+      />
 
-      {reviewIndex !== null && reviewIndex >= 0 && (
+      {review && (
         <DocumentReviewModal
-          rows={data}
-          startIndex={reviewIndex}
+          rows={reviewRows}
+          startIndex={review.start}
           docTypes={allDocTypes}
           labels={docTypeLabel}
           readOnly={isViewer}
           onSave={handleReviewSave}
-          onClose={() => setReviewIndex(null)}
+          onClose={() => setReview(null)}
         />
       )}
     </div>

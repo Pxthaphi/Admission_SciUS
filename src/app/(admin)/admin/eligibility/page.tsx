@@ -1,13 +1,13 @@
 "use client";
 
 import { withBasePath } from "@/lib/base-path";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { StatusChangeModal } from "@/components/shared/status-change-modal";
 import { CheckCircle, XCircle, Pencil } from "lucide-react";
-import { PageHeader, PageLoader, Remark } from "@/components/admin/ui";
+import { PageHeader, PageLoader, Remark, StatusFilter } from "@/components/admin/ui";
 import Swal from "sweetalert2";
 import { toast } from "sonner";
 import { ExportButtons } from "@/components/shared/export-buttons";
@@ -37,8 +37,16 @@ export default function EligibilityPage() {
   const [loading, setLoading] = useState(true);
   const [statusModalRow, setStatusModalRow] = useState<EligibilityRow | null>(null);
 
-  const fetchData = () => {
-    setLoading(true);
+  const [statusFilter, setStatusFilter] = useState("");
+
+  const visible = useMemo(
+    () => (statusFilter ? data.filter((r) => r.status === statusFilter) : data),
+    [data, statusFilter],
+  );
+
+  /** After an update, reload with `keepTable` so the table stays mounted and keeps its page and search. */
+  const fetchData = ({ keepTable = false } = {}) => {
+    if (!keepTable) setLoading(true);
     fetch(withBasePath("/api/admin/eligibility")).then((r) => r.json()).then(setData).finally(() => setLoading(false));
   };
 
@@ -86,7 +94,7 @@ export default function EligibilityPage() {
     }
     if (failed > 0) toast.error(`ไม่สำเร็จ ${failed} รายการ (เอกสารยังไม่ผ่าน)`);
     if (success > 0) toast.success(`อัปเดตสำเร็จ ${success}/${pendingRows.length} รายการ`);
-    fetchData();
+    fetchData({ keepTable: true });
   };
 
   const columns: ColumnDef<EligibilityRow>[] = [
@@ -142,7 +150,20 @@ export default function EligibilityPage() {
           </>
         }
       />
-      <DataTable columns={columns} data={data} searchPlaceholder="ค้นหาเลขประจำตัวสอบ, ชื่อ, โรงเรียน..." />
+      <DataTable
+        columns={columns}
+        data={visible}
+        searchPlaceholder="ค้นหาเลขประจำตัวสอบ, ชื่อ, โรงเรียน..."
+        filterValue={statusFilter}
+        toolbar={
+          <StatusFilter
+            value={statusFilter}
+            onChange={setStatusFilter}
+            total={data.length}
+            options={eligibilityStatusOptions.map((o) => ({ ...o, count: data.filter((r) => r.status === o.value).length }))}
+          />
+        }
+      />
 
       {statusModalRow && (
         <StatusChangeModal

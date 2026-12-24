@@ -68,8 +68,9 @@ export default function UsersPage() {
   const [saving, setSaving] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
 
-  const fetchData = async () => {
-    setLoading(true);
+  /** After an edit, reload with `keepTable` so the table stays mounted and keeps its page and search. */
+  const fetchData = async ({ keepTable = false } = {}) => {
+    if (!keepTable) setLoading(true);
     try {
       const res = await fetch(withBasePath(`/api/admin/users?type=${tab}`));
       const data = await res.json();
@@ -115,7 +116,7 @@ export default function UsersPage() {
       if (res.ok) {
         toast.success(isEdit ? "แก้ไขสำเร็จ" : "เพิ่มสำเร็จ");
         setModalOpen(false);
-        fetchData();
+        fetchData({ keepTable: true });
       } else {
         const err = await res.json();
         toast.error(err.error || "ดำเนินการไม่สำเร็จ");
@@ -136,7 +137,7 @@ export default function UsersPage() {
     });
     if (result.isConfirmed) {
       const res = await fetch(withBasePath(`/api/admin/users/${id}?type=${tab}`), { method: "DELETE" });
-      if (res.ok) { toast.success("ลบข้อมูลสำเร็จ"); fetchData(); }
+      if (res.ok) { toast.success("ลบข้อมูลสำเร็จ"); fetchData({ keepTable: true }); }
       else toast.error("ลบไม่สำเร็จ");
     }
   };
@@ -236,7 +237,7 @@ export default function UsersPage() {
           endpoint={withBasePath("/api/admin/users/import")}
           hint={<>หนึ่งแถวต่อนักเรียนหนึ่งคน ต้องมี <b>เลขบัตรประชาชน ชื่อ นามสกุล</b> ถ้าเลขบัตรมีในระบบแล้วจะอัปเดตข้อมูลแทน</>}
           onClose={() => setImportOpen(false)}
-          onImported={fetchData}
+          onImported={() => fetchData({ keepTable: true })}
         />
       )}
 

@@ -79,6 +79,34 @@ export function Modal({
   );
 }
 
+/** Status filter for a table's toolbar, with the number of rows in each status. */
+export function StatusFilter({
+  value,
+  onChange,
+  total,
+  options,
+}: {
+  /** "" shows every status. */
+  value: string;
+  onChange: (value: string) => void;
+  total: number;
+  options: { value: string; label: string; count: number }[];
+}) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label="กรองตามสถานะ"
+      className="field field-sm min-w-0 flex-1 sm:w-56 sm:flex-none"
+    >
+      <option value="">ทุกสถานะ ({total})</option>
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>{o.label} ({o.count})</option>
+      ))}
+    </select>
+  );
+}
+
 /** Side note under a status badge (e.g. the reviewer's remark). */
 export function Remark({ text }: { text: string | null }) {
   if (!text) return null;
