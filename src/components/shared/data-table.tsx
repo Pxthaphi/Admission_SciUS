@@ -18,6 +18,8 @@ interface DataTableProps<TData, TValue> {
   searchKey?: string;
   /** Extra controls shown to the right of the search box. */
   toolbar?: React.ReactNode;
+  /** Value of a filter applied to `data` by the page. The table goes back to page 1 when it changes. */
+  filterValue?: string;
   /** Live state for cells, read as `table.options.meta`. Lets `columns` stay stable (memoized)
       so cells holding inputs are not remounted, and do not lose focus, on every keystroke. */
   meta?: Record<string, unknown>;
@@ -28,6 +30,7 @@ export function DataTable<TData, TValue>({
   data,
   searchPlaceholder = "ค้นหา...",
   toolbar,
+  filterValue,
   meta,
 }: DataTableProps<TData, TValue>) {
   const [globalFilter, setGlobalFilter] = useState("");
@@ -56,6 +59,10 @@ export function DataTable<TData, TValue>({
     if (pageCount > 0 && currentPage >= pageCount) table.setPageIndex(pageCount - 1);
   }, [pageCount, currentPage, table]);
 
+  useEffect(() => {
+    table.setPageIndex(0);
+  }, [filterValue, table]);
+
   const rows = table.getRowModel().rows;
   const filtered = table.getFilteredRowModel().rows.length;
   const { pageIndex, pageSize } = table.getState().pagination;
@@ -72,7 +79,7 @@ export function DataTable<TData, TValue>({
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
             value={globalFilter}
-            onChange={(e) => setGlobalFilter(e.target.value)}
+            onChange={(e) => table.setGlobalFilter(e.target.value)}
             className="field field-sm"
           />
         </div>

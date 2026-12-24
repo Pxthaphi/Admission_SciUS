@@ -173,7 +173,18 @@ const Grainient: React.FC<GrainientProps> = ({
   useEffect(() => {
     if (!containerRef.current) return;
 
+    // Phones refuse a WebGL context when memory is short or many tabs hold one, and ogl then
+    // throws, which takes the whole page down. This is only decoration: go without it.
+    // (ogl asks the same canvas again and gets this same context.)
+    const surface = document.createElement("canvas");
+    const context = surface.getContext("webgl2", {
+      alpha: true, depth: true, stencil: false, antialias: false,
+      premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: "default",
+    });
+    if (!context || context.isContextLost()) return;
+
     const renderer = new Renderer({
+      canvas: surface,
       webgl: 2,
       alpha: true,
       antialias: false,
@@ -236,8 +247,11 @@ const Grainient: React.FC<GrainientProps> = ({
     setSize();
 
     let raf = 0;
+    const onLost = () => cancelAnimationFrame(raf);
+    canvas.addEventListener("webglcontextlost", onLost);
     const t0 = performance.now();
     const loop = (t: number) => {
+      if (gl.isContextLost()) return;
       (program.uniforms.iTime as { value: number }).value = (t - t0) * 0.001;
       renderer.render({ scene: mesh });
       raf = requestAnimationFrame(loop);
@@ -247,7 +261,10 @@ const Grainient: React.FC<GrainientProps> = ({
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      canvas.removeEventListener("webglcontextlost", onLost);
       try { container.removeChild(canvas); } catch { /* ignore */ }
+      // Give the context back now instead of whenever the canvas is collected
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
   }, [
     timeSpeed, colorBalance, warpStrength, warpFrequency, warpSpeed,
