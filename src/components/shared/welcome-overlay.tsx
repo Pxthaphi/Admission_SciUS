@@ -5,7 +5,12 @@ import gsap from "gsap";
 import dynamic from "next/dynamic";
 import { useWelcomeStore } from "@/lib/welcome-store";
 
-const Grainient = dynamic(() => import("@/components/shared/grainient"), { ssr: false });
+// Decoration only: if its script does not arrive (weak signal, or a new version was just
+// deployed) the greeting shows on the plain gradient instead of failing the page.
+const Grainient = dynamic(
+  () => import("@/components/shared/grainient").catch(() => ({ default: () => null })),
+  { ssr: false },
+);
 
 export function WelcomeOverlay() {
   const { show, name, ready, clear } = useWelcomeStore();
@@ -56,7 +61,7 @@ export function WelcomeOverlay() {
       ref={overlayRef}
       className="fixed inset-0 z-[9999] flex flex-col items-center justify-center"
     >
-      <div className="absolute inset-0 z-0">
+      <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#DCFCE7] via-[#DBEAFE] to-[#FEF3C7]">
         <Grainient
           color1="#DCFCE7"
           color2="#DBEAFE"
